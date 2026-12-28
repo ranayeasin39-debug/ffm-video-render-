@@ -16,15 +16,21 @@ const thumbnailsDir = join(dataDir, "thumbnails");
 const transcriptsDir = join(dataDir, "transcripts");
 const projectsDir = join(dataDir, "projects");
 const rendersDir = join(dataDir, "renders");
+const voiceoversDir = join(dataDir, "voiceovers");
 const maxUploadBytes = 1024 * 1024 * 1024;
 const stockResultCache = new Map();
-const localWhisper = join(
-  root,
-  ".venv",
-  process.platform === "win32" ? "Scripts" : "bin",
-  process.platform === "win32" ? "whisper.exe" : "whisper",
-);
+const pythonScriptsDir = join(root, ".venv", process.platform === "win32" ? "Scripts" : "bin");
+const localWhisper = join(pythonScriptsDir, process.platform === "win32" ? "whisper.exe" : "whisper");
+const localEdgeTts = join(pythonScriptsDir, process.platform === "win32" ? "edge-tts.exe" : "edge-tts");
 const allowedExtensions = new Set([".mp4", ".mov", ".mkv", ".webm", ".m4v"]);
+const supportedVoices = new Set([
+  "bn-BD-NabanitaNeural",
+  "bn-BD-PradeepNeural",
+  "en-US-AriaNeural",
+  "en-US-GuyNeural",
+  "en-GB-SoniaNeural",
+  "en-GB-RyanNeural",
+]);
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
@@ -34,14 +40,18 @@ const mimeTypes = {
   ".mp4": "video/mp4",
   ".m4v": "video/mp4",
   ".mkv": "video/x-matroska",
+  ".mp3": "audio/mpeg",
   ".mov": "video/quicktime",
   ".webm": "video/webm",
 };
 
 await Promise.all(
-  [videosDir, thumbnailsDir, transcriptsDir, projectsDir, rendersDir].map((dir) =>
-    mkdir(dir, { recursive: true }),
-  ),
+  [
+    ...[videosDir, thumbnailsDir, transcriptsDir, projectsDir, rendersDir].map((dir) =>
+      mkdir(dir, { recursive: true }),
+    ),
+    mkdir(voiceoversDir, { recursive: true }),
+  ],
 );
 
 function sendJson(response, status, body) {
@@ -510,6 +520,30 @@ async function handleApi(request, response, url) {
       return sendJson(response, 500, { error: error.message });
     }
   }
+  if (request.method === "POST" && url.pathname === "/api/voiceover") {
+    const { text, voice } = await readJson(request);
+    if (typeof text !== "string" || !text.trim() || text.length > 10000) {
+      return sendJson(response, 400, { error: "Enter voice-over text between 1 and 10,000 characters." });
+    }
+    if (!supportedVoices.has(voice)) {
+      return sendJson(response, 400, { error: "Choose one of the supported English or Bengali voices." });
+    }
+    const id = randomUUID();
+    const outputPath = join(voiceoversDir, `${id}.mp3`);
+    try {
+      await run(
+        process.env.EDGE_TTS_BIN || (existsSync(localEdgeTts) ? localEdgeTts : "edge-tts"),
+        ["--voice", voice, "--text", text.trim(), "--write-media", outputPath],
+      );
+      if ((await stat(outputPath)).size === 0) {
+        throw new Error("Edge TTS returned an empty audio file.");
+      }
+      return sendJson(response, 201, { url: `/voiceovers/${id}.mp3`, voice });
+    } catch (error) {
+      await unlink(outputPath).catch(() => {});
+      return sendJson(response, error.status ?? 500, { error: error.message });
+    }
+  }
   if (request.method === "POST" && url.pathname === "/api/render") {
     const { id } = await readJson(request);
     const video = await getVideo(id);
@@ -592,6 +626,16 @@ const server = createServer(async (request, response) => {
     const outputMatch = url.pathname.match(/^\/output\/([0-9a-f-]{36})\.mp4$/);
     if (request.method === "GET" && outputMatch) {
       return serveFile(request, response, join(rendersDir, `${outputMatch[1]}.mp4`), "video/mp4", `video-${outputMatch[1]}.mp4`);
+    }
+    const voiceoverMatch = url.pathname.match(/^\/voiceovers\/([0-9a-f-]{36})\.mp3$/);
+    if (request.method === "GET" && voiceoverMatch) {
+      return serveFile(
+        request,
+        response,
+        join(voiceoversDir, `${voiceoverMatch[1]}.mp3`),
+        "audio/mpeg",
+        `voiceover-${voiceoverMatch[1]}.mp3`,
+      );
     }
     if (request.method === "GET") {
       const fileName = url.pathname === "/" ? "index.html" : url.pathname.slice(1);

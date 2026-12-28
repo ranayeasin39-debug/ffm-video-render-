@@ -100,6 +100,16 @@ h1 span { color: #8f96a8; }
 .transcript-actions select { max-width: 160px; padding: 0 9px; border: 1px solid #383e4e; border-radius: 8px; color: #d6d9e1; background: #202534; font-size: 11px; }
 .transcript-panel > .muted { margin: 11px 0 0; }
 .transcript-text { max-height: 260px; overflow: auto; margin-top: 12px; color: #c7cbd5; font-size: 12px; line-height: 1.8; white-space: pre-wrap; }
+.voiceover-panel { margin-top: 16px; padding: 17px; border: 1px solid #292e3e; border-radius: 10px; background: #171b27; }
+.voiceover-panel .transcript-heading { align-items: center; margin-bottom: 13px; }
+.voiceover-panel .transcript-heading .muted { margin: 0; text-align: right; }
+#voiceover-text { display: block; width: 100%; min-height: 108px; padding: 11px; resize: vertical; border: 1px solid #383e4e; border-radius: 8px; color: #d6d9e1; background: #202534; font: 12px/1.65 "DM Sans", sans-serif; }
+#voiceover-text::placeholder { color: #777e8e; }
+.voiceover-controls { display: flex; gap: 8px; margin-top: 10px; }
+.voiceover-controls select { flex: 1; min-width: 0; padding: 0 10px; border: 1px solid #383e4e; border-radius: 8px; color: #d6d9e1; background: #202534; font-size: 11px; }
+.voiceover-result { display: grid; gap: 10px; margin-top: 12px; }
+.voiceover-result audio { width: 100%; height: 38px; }
+.voiceover-result a { color: var(--accent); font-size: 12px; font-weight: 700; }
 .render-result { margin-top: 12px; padding: 13px; border: 1px solid #536d3e; border-radius: 8px; color: #dcf8c3; font-size: 12px; }
 .render-result a { color: var(--accent); font-weight: 700; }
 footer { display: flex; justify-content: space-between; gap: 18px; padding: 18px 2px 26px; color: #707789; font-size: 9px; }
@@ -124,5 +134,8 @@ footer span { color: #8a91a1; }
   .metadata-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .transcript-actions { width: 100%; }
   .transcript-actions select { flex: 1; max-width: none; }
+  .voiceover-panel .transcript-heading .muted { text-align: left; }
+  .voiceover-controls { align-items: stretch; flex-direction: column; }
+  .voiceover-controls select { min-height: 38px; }
   footer { flex-direction: column; }
 }

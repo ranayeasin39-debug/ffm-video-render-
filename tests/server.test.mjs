@@ -119,6 +119,22 @@ test("requires a server-side Pixabay key and validates stock providers", async (
   assert.match((await invalidProvider.json()).error, /Pixabay or Coverr/);
 });
 
+test("validates voice-over text and voice before invoking Edge TTS", async () => {
+  const emptyText = await fetch(`${baseUrl}/api/voiceover`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text: "", voice: "bn-BD-NabanitaNeural" }),
+  });
+  assert.equal(emptyText.status, 400);
+
+  const unsupportedVoice = await fetch(`${baseUrl}/api/voiceover`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text: "Hello", voice: "unknown-voice" }),
+  });
+  assert.equal(unsupportedVoice.status, 400);
+});
+
 test("uploads a video and generates FFmpeg metadata and a thumbnail", { skip: !ffmpegAvailable }, async () => {
   const samplePath = `${root}/data/sample-${fixtureId}.mp4`;
   execFileSync("ffmpeg", [

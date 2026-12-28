@@ -6,18 +6,19 @@ A local video workspace for playback, FFmpeg-based video details and thumbnails,
 
 - Node.js 20 or later
 - FFmpeg and FFprobe on `PATH`
-- OpenAI Whisper CLI (`whisper`)
+- OpenAI Whisper CLI (`whisper`) for transcription
+- Edge TTS CLI (`edge-tts`) for voice-over MP3
 - HyperFrames CLI (`hyperframes`) on `PATH` for MP4 export
 
 Install FFmpeg using your operating system's package manager. Install Whisper in a project virtual environment, and install HyperFrames globally (HyperFrames requires Node.js 22.19 or later):
 
 ```sh
 python3 -m venv .venv
-.venv/bin/pip install -U openai-whisper
+.venv/bin/pip install -U openai-whisper edge-tts
 npm install --global hyperframes
 ```
 
-The app automatically uses `.venv/bin/whisper` when present. The first Whisper run downloads the selected model; model files and uploaded videos remain local.
+The app automatically uses `.venv/bin/whisper` and `.venv/bin/edge-tts` when present. The first Whisper run downloads the selected model; model files and uploaded videos remain local.
 
 ### Stock media APIs
 
@@ -30,6 +31,8 @@ npm start
 ```
 
 Search results can be downloaded into the local video library and used for playback, transcription, and HyperFrames export. Follow the providers' current usage terms: [Pixabay license](https://pixabay.com/service/license/) and [Coverr license](https://coverr.co/license).
+
+The voice-over panel uses Edge TTS to generate a downloadable MP3 from the saved transcript or edited text. The selected text is sent to Microsoft's Edge TTS service.
 
 ## Run
 

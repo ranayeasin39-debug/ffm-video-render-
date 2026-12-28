@@ -20,6 +20,11 @@ const stockProvider = document.querySelector("#stock-provider");
 const stockSearchButton = document.querySelector("#stock-search-button");
 const stockStatus = document.querySelector("#stock-status");
 const stockResults = document.querySelector("#stock-results");
+const voiceoverText = document.querySelector("#voiceover-text");
+const voiceoverVoice = document.querySelector("#voiceover-voice");
+const voiceoverButton = document.querySelector("#voiceover-button");
+const voiceoverStatus = document.querySelector("#voiceover-status");
+const voiceoverResult = document.querySelector("#voiceover-result");
 
 let videos = [];
 let selectedVideo = null;
@@ -137,12 +142,17 @@ async function selectVideo(video) {
   }
   transcriptStatus.textContent = "Loading saved transcript…";
   transcriptText.textContent = "";
+  voiceoverText.value = "";
+  voiceoverStatus.textContent = "Choose a voice and generate an MP3 voice-over.";
+  voiceoverResult.hidden = true;
+  voiceoverResult.replaceChildren();
   renderResult.hidden = true;
   renderList();
   try {
     const { transcript } = await requestJson(`/api/transcripts/${video.id}`);
     if (selectedVideo?.id !== video.id) return;
     transcriptText.textContent = transcript?.text || "";
+    voiceoverText.value = transcript?.text || "";
     transcriptStatus.textContent = transcript
       ? "Saved transcript loaded."
       : "Generate a transcript locally with OpenAI Whisper.";
@@ -210,6 +220,7 @@ transcribeButton.addEventListener("click", async () => {
       body: JSON.stringify({ id: selectedVideo.id, model: modelSelect.value }),
     });
     transcriptText.textContent = result.transcript.text || "";
+    voiceoverText.value = result.transcript.text || "";
     transcriptStatus.textContent = "Transcript generated locally.";
   } catch (error) {
     transcriptStatus.textContent = error.message;
@@ -246,6 +257,34 @@ renderButton.addEventListener("click", async () => {
 loadVideos().catch((error) => {
   uploadStatus.textContent = error.message;
   uploadStatus.dataset.error = "true";
+});
+
+voiceoverButton.addEventListener("click", async () => {
+  voiceoverButton.disabled = true;
+  voiceoverStatus.textContent = "Generating voice-over…";
+  voiceoverResult.hidden = true;
+  voiceoverResult.replaceChildren();
+  try {
+    const result = await requestJson("/api/voiceover", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: voiceoverText.value, voice: voiceoverVoice.value }),
+    });
+    const audio = document.createElement("audio");
+    audio.controls = true;
+    audio.src = result.url;
+    const link = document.createElement("a");
+    link.href = result.url;
+    link.download = "voiceover.mp3";
+    link.textContent = "Download voice-over MP3";
+    voiceoverResult.append(audio, link);
+    voiceoverResult.hidden = false;
+    voiceoverStatus.textContent = `${result.voice} voice-over ready.`;
+  } catch (error) {
+    voiceoverStatus.textContent = error.message;
+  } finally {
+    voiceoverButton.disabled = false;
+  }
 });
 
 stockSearchForm.addEventListener("submit", async (event) => {
