@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import { createServer } from "node:net";
 import { randomUUID } from "node:crypto";
@@ -10,6 +10,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const fixtureId = randomUUID();
 const fixtureVideoPath = `${root}/data/videos/${fixtureId}.mp4`;
 const fixtureMetadataPath = `${root}/data/videos/${fixtureId}.json`;
+const ffmpegAvailable = spawnSync("ffmpeg", ["-version"], { stdio: "ignore" }).status === 0;
 let child;
 let baseUrl;
 
@@ -40,7 +41,13 @@ before(async () => {
   baseUrl = `http://127.0.0.1:${port}`;
   child = spawn(process.execPath, ["src/server.mjs"], {
     cwd: root,
-    env: { ...process.env, HOST: "127.0.0.1", PORT: String(port) },
+    env: {
+      ...process.env,
+      HOST: "127.0.0.1",
+      PORT: String(port),
+      PIXABAY_API_KEY: "",
+      COVERR_API_KEY: "",
+    },
     stdio: ["ignore", "ignore", "inherit"],
   });
 
@@ -100,4 +107,57 @@ test("rejects unsupported upload extensions", async () => {
   });
   assert.equal(response.status, 400);
   assert.match((await response.json()).error, /Upload an MP4/);
+});
+
+test("requires a server-side Pixabay key and validates stock providers", async () => {
+  const missingKey = await fetch(`${baseUrl}/api/stock/search?provider=pixabay&q=forest`);
+  assert.equal(missingKey.status, 503);
+  assert.match((await missingKey.json()).error, /PIXABAY_API_KEY/);
+
+  const invalidProvider = await fetch(`${baseUrl}/api/stock/search?provider=elsewhere&q=forest`);
+  assert.equal(invalidProvider.status, 400);
+  assert.match((await invalidProvider.json()).error, /Pixabay or Coverr/);
+});
+
+test("uploads a video and generates FFmpeg metadata and a thumbnail", { skip: !ffmpegAvailable }, async () => {
+  const samplePath = `${root}/data/sample-${fixtureId}.mp4`;
+  execFileSync("ffmpeg", [
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=c=red:s=160x120:d=1",
+    "-pix_fmt",
+    "yuv420p",
+    "-c:v",
+    "mpeg4",
+    "-y",
+    samplePath,
+  ]);
+
+  try {
+    const response = await fetch(`${baseUrl}/api/upload?name=sample.mp4`, {
+      method: "POST",
+      headers: { "content-type": "video/mp4" },
+      body: await readFile(samplePath),
+    });
+    assert.equal(response.status, 201);
+    const video = await response.json();
+    assert.equal(video.width, 160);
+    assert.equal(video.height, 120);
+    assert.ok(video.duration > 0);
+
+    const thumbnail = await fetch(`${baseUrl}/thumbnails/${video.id}.jpg`);
+    assert.equal(thumbnail.status, 200);
+    assert.match(thumbnail.headers.get("content-type"), /image\/jpeg/);
+    await Promise.all([
+      rm(`${root}/data/videos/${video.id}.mp4`, { force: true }),
+      rm(`${root}/data/videos/${video.id}.json`, { force: true }),
+      rm(`${root}/data/thumbnails/${video.id}.jpg`, { force: true }),
+    ]);
+  } finally {
+    await rm(samplePath, { force: true });
+  }
 });

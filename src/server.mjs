@@ -1,11 +1,11 @@
 import { spawn } from "node:child_process";
-import { createReadStream, createWriteStream } from "node:fs";
+import { createReadStream, createWriteStream, existsSync } from "node:fs";
 import { mkdir, readFile, readdir, stat, unlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pipeline } from "node:stream/promises";
-import { Transform } from "node:stream";
+import { Readable, Transform } from "node:stream";
 import { randomUUID } from "node:crypto";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -17,6 +17,13 @@ const transcriptsDir = join(dataDir, "transcripts");
 const projectsDir = join(dataDir, "projects");
 const rendersDir = join(dataDir, "renders");
 const maxUploadBytes = 1024 * 1024 * 1024;
+const stockResultCache = new Map();
+const localWhisper = join(
+  root,
+  ".venv",
+  process.platform === "win32" ? "Scripts" : "bin",
+  process.platform === "win32" ? "whisper.exe" : "whisper",
+);
 const allowedExtensions = new Set([".mp4", ".mov", ".mkv", ".webm", ".m4v"]);
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
@@ -74,6 +81,171 @@ function safeId(value) {
   return typeof value === "string" && /^[0-9a-f-]{36}$/.test(value);
 }
 
+function stockError(message, status) {
+  return Object.assign(new Error(message), { status });
+}
+
+function normalizePixabayVideo(hit) {
+  const video = hit.videos?.medium ?? hit.videos?.large ?? hit.videos?.small ?? hit.videos?.tiny;
+  if (!video?.url) return null;
+  return {
+    id: String(hit.id ?? ""),
+    provider: "pixabay",
+    title: String(hit.tags || "Pixabay video"),
+    creator: String(hit.user || "Pixabay"),
+    duration: Number(hit.duration) || 0,
+    width: Number(video.width) || 0,
+    height: Number(video.height) || 0,
+    thumbnail: video.thumbnail || hit.videos?.tiny?.thumbnail || "",
+    sourceUrl: hit.pageURL || "https://pixabay.com/videos/",
+    downloadUrl: video.url,
+  };
+}
+
+function normalizeCoverrVideo(hit) {
+  const urls = hit.urls ?? {};
+  const downloadUrl = urls.mp4_download || urls.mp4_1080 || urls.mp4_720 || urls.mp4_preview;
+  if (!downloadUrl) return null;
+  return {
+    id: String(hit.id ?? hit.slug ?? ""),
+    provider: "coverr",
+    title: String(hit.title || hit.slug || "Coverr video"),
+    creator:
+      hit.creator && typeof hit.creator === "object"
+        ? String(hit.creator.name || "Coverr")
+        : String(hit.creator || "Coverr"),
+    duration: Number(hit.duration) || 0,
+    width: Number(hit.width ?? hit.max_width) || 0,
+    height: Number(hit.height ?? hit.max_height) || 0,
+    thumbnail: urls.poster || urls.thumbnail || "",
+    sourceUrl: hit.url || `https://coverr.co/videos/${encodeURIComponent(hit.slug || "")}`,
+    downloadUrl,
+  };
+}
+
+async function searchStock(provider, query, page) {
+  let endpoint;
+  let headers = {};
+  if (provider === "pixabay") {
+    if (!process.env.PIXABAY_API_KEY) {
+      throw stockError("Set PIXABAY_API_KEY on the server to search Pixabay.", 503);
+    }
+    endpoint = new URL("https://pixabay.com/api/videos/");
+    endpoint.search = new URLSearchParams({
+      key: process.env.PIXABAY_API_KEY,
+      q: query,
+      page: String(page),
+      per_page: "12",
+      safesearch: "true",
+      order: "popular",
+    }).toString();
+  } else if (provider === "coverr") {
+    endpoint = new URL("https://api.coverr.co/videos");
+    endpoint.search = new URLSearchParams({
+      query,
+      page: String(page),
+      page_size: "12",
+      urls: "true",
+    }).toString();
+    if (process.env.COVERR_API_KEY) {
+      headers = { authorization: `Bearer ${process.env.COVERR_API_KEY}` };
+    }
+  } else {
+    throw stockError("Choose Pixabay or Coverr as the media source.", 400);
+  }
+
+  let response;
+  try {
+    response = await fetch(endpoint, { headers, signal: AbortSignal.timeout(15000) });
+  } catch {
+    throw stockError(`${provider} could not be reached. Try again later.`, 502);
+  }
+  if (!response.ok) {
+    throw stockError(`${provider} API returned HTTP ${response.status}. Check the API key and try again.`, 502);
+  }
+
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw stockError(`${provider} returned an invalid response.`, 502);
+  }
+  if (!payload || typeof payload !== "object") {
+    throw stockError(`${provider} returned an invalid response.`, 502);
+  }
+  const hits = provider === "pixabay" ? payload.hits : payload.hits ?? payload.videos ?? [];
+  const normalize = provider === "pixabay" ? normalizePixabayVideo : normalizeCoverrVideo;
+  const items = (Array.isArray(hits) ? hits : [])
+    .map(normalize)
+    .filter(
+      (item) =>
+        item?.id &&
+        item.downloadUrl &&
+        isTrustedStockUrl(item.downloadUrl, provider) &&
+        isTrustedStockUrl(item.thumbnail, provider),
+    );
+
+  for (const [key, entry] of stockResultCache) {
+    if (entry.expiresAt <= Date.now()) stockResultCache.delete(key);
+  }
+  for (const item of items) {
+    stockResultCache.set(`${provider}:${item.id}`, { item, expiresAt: Date.now() + 10 * 60 * 1000 });
+  }
+  return {
+    items: items.map(({ downloadUrl, ...item }) => item),
+    page,
+    total: Number(payload.totalHits ?? payload.total ?? items.length) || 0,
+  };
+}
+
+function isTrustedStockUrl(value, provider) {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      (provider === "pixabay"
+        ? url.hostname === "pixabay.com" || url.hostname.endsWith(".pixabay.com")
+        : url.hostname === "coverr.co" || url.hostname.endsWith(".coverr.co"))
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function downloadStockVideo(item, videoPath) {
+  if (!isTrustedStockUrl(item.downloadUrl, item.provider)) {
+    throw stockError("The stock provider returned an unsupported download URL.", 502);
+  }
+  let response;
+  try {
+    response = await fetch(item.downloadUrl, {
+      redirect: "error",
+      signal: AbortSignal.timeout(120000),
+    });
+  } catch {
+    throw stockError("Could not download the selected stock video.", 502);
+  }
+  if (!response.ok || !response.body) {
+    throw stockError(`Stock video download returned HTTP ${response.status}.`, 502);
+  }
+  const declaredLength = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > maxUploadBytes) {
+    throw stockError("The selected video is larger than 1 GB.", 413);
+  }
+  let receivedBytes = 0;
+  const limiter = new Transform({
+    transform(chunk, encoding, callback) {
+      receivedBytes += chunk.length;
+      callback(
+        receivedBytes > maxUploadBytes ? stockError("The selected video is larger than 1 GB.", 413) : null,
+        chunk,
+      );
+    },
+  });
+  await pipeline(Readable.fromWeb(response.body), limiter, createWriteStream(videoPath, { flags: "wx" }));
+  if (receivedBytes === 0) throw stockError("The stock provider returned an empty video.", 502);
+}
+
 async function getVideo(id) {
   if (!safeId(id)) return null;
   try {
@@ -114,6 +286,46 @@ async function readJson(request, limit = 1024 * 1024) {
   }
 }
 
+async function registerVideo(id, name, extension, videoPath, source = {}) {
+  const probe = JSON.parse(
+    await run("ffprobe", [
+      "-v",
+      "error",
+      "-show_entries",
+      "format=duration,size:stream=codec_type,width,height",
+      "-of",
+      "json",
+      videoPath,
+    ]),
+  );
+  const videoStream = probe.streams?.find((stream) => stream.codec_type === "video");
+  if (!videoStream) throw stockError("The uploaded file contains no video stream.", 400);
+
+  const metadata = {
+    id,
+    name: name.replace(/[\\/]/g, "_").slice(0, 200),
+    extension,
+    size: Number(probe.format?.size) || (await stat(videoPath)).size,
+    duration: Number(probe.format?.duration) || 0,
+    width: videoStream.width,
+    height: videoStream.height,
+    uploadedAt: new Date().toISOString(),
+    ...source,
+  };
+  await run("ffmpeg", [
+    "-y",
+    "-i",
+    videoPath,
+    "-frames:v",
+    "1",
+    "-vf",
+    "scale=480:-1",
+    join(thumbnailsDir, `${id}.jpg`),
+  ]);
+  await writeFile(join(videosDir, `${id}.json`), JSON.stringify(metadata, null, 2));
+  return metadata;
+}
+
 async function handleUpload(request, response, url) {
   const name = url.searchParams.get("name") ?? "video.mp4";
   const extension = extname(name).toLowerCase();
@@ -143,42 +355,7 @@ async function handleUpload(request, response, url) {
   try {
     await pipeline(request, limiter, createWriteStream(videoPath, { flags: "wx" }));
     if (receivedBytes === 0) throw Object.assign(new Error("The uploaded video is empty."), { status: 400 });
-
-    const probe = JSON.parse(
-      await run("ffprobe", [
-        "-v",
-        "error",
-        "-show_entries",
-        "format=duration,size:stream=codec_type,width,height",
-        "-of",
-        "json",
-        videoPath,
-      ]),
-    );
-    const videoStream = probe.streams?.find((stream) => stream.codec_type === "video");
-    if (!videoStream) throw Object.assign(new Error("The uploaded file contains no video stream."), { status: 400 });
-
-    const metadata = {
-      id,
-      name: name.replace(/[\\/]/g, "_").slice(0, 200),
-      extension,
-      size: Number(probe.format?.size) || receivedBytes,
-      duration: Number(probe.format?.duration) || 0,
-      width: videoStream.width,
-      height: videoStream.height,
-      uploadedAt: new Date().toISOString(),
-    };
-    await run("ffmpeg", [
-      "-y",
-      "-i",
-      videoPath,
-      "-frames:v",
-      "1",
-      "-vf",
-      "scale=480:-1",
-      join(thumbnailsDir, `${id}.jpg`),
-    ]);
-    await writeFile(join(videosDir, `${id}.json`), JSON.stringify(metadata, null, 2));
+    const metadata = await registerVideo(id, name, extension, videoPath);
     return sendJson(response, 201, metadata);
   } catch (error) {
     await unlink(videoPath).catch(() => {});
@@ -262,6 +439,50 @@ async function handleApi(request, response, url) {
       throw error;
     }
   }
+  if (request.method === "GET" && url.pathname === "/api/stock/search") {
+    const provider = url.searchParams.get("provider") ?? "";
+    const query = (url.searchParams.get("q") ?? "").trim();
+    const page = Number(url.searchParams.get("page") ?? "1");
+    if (!query || query.length > 100) {
+      return sendJson(response, 400, { error: "Enter a search term between 1 and 100 characters." });
+    }
+    if (!Number.isInteger(page) || page < 1 || page > 20) {
+      return sendJson(response, 400, { error: "Choose a page between 1 and 20." });
+    }
+    return sendJson(response, 200, await searchStock(provider, query, page));
+  }
+  if (request.method === "POST" && url.pathname === "/api/stock/import") {
+    const { provider, id } = await readJson(request);
+    if (!["pixabay", "coverr"].includes(provider) || typeof id !== "string" || id.length > 100) {
+      return sendJson(response, 400, { error: "Choose a valid stock video result." });
+    }
+    const cacheKey = `${provider}:${id}`;
+    const cached = stockResultCache.get(cacheKey);
+    if (!cached || cached.expiresAt <= Date.now()) {
+      stockResultCache.delete(cacheKey);
+      return sendJson(response, 404, { error: "Search for the stock video again before importing it." });
+    }
+    const item = cached.item;
+    const extension = extname(new URL(item.downloadUrl).pathname).toLowerCase();
+    const videoExtension = allowedExtensions.has(extension) ? extension : ".mp4";
+    const videoId = randomUUID();
+    const videoPath = join(videosDir, `${videoId}${videoExtension}`);
+    try {
+      await downloadStockVideo(item, videoPath);
+      const metadata = await registerVideo(videoId, item.title, videoExtension, videoPath, {
+        source: provider,
+        sourceId: item.id,
+        sourceUrl: item.sourceUrl,
+        creator: item.creator,
+      });
+      stockResultCache.delete(cacheKey);
+      return sendJson(response, 201, metadata);
+    } catch (error) {
+      await unlink(videoPath).catch(() => {});
+      await unlink(join(thumbnailsDir, `${videoId}.jpg`)).catch(() => {});
+      return sendJson(response, error.status ?? 500, { error: error.message });
+    }
+  }
   if (request.method === "POST" && url.pathname === "/api/upload") {
     return handleUpload(request, response, url);
   }
@@ -274,7 +495,7 @@ async function handleApi(request, response, url) {
     }
     const transcriptPath = join(transcriptsDir, `${id}.json`);
     try {
-      await run("whisper", [
+      await run(process.env.WHISPER_BIN || (existsSync(localWhisper) ? localWhisper : "whisper"), [
         join(videosDir, `${id}${video.extension}`),
         "--model",
         model,
@@ -381,7 +602,7 @@ const server = createServer(async (request, response) => {
     }
     return sendJson(response, 404, { error: "Not found." });
   } catch (error) {
-    console.error(error);
+    if (error.status === undefined) console.error(error);
     if (!response.headersSent) sendJson(response, error.status ?? 500, { error: error.message });
     else response.destroy(error);
   }

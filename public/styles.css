@@ -50,6 +50,22 @@ h1 span { color: #8f96a8; }
 .video-card-copy { align-self: center; min-width: 0; }
 .video-card-name { display: block; overflow: hidden; color: #e5e7ee; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .video-card-meta { display: block; margin-top: 5px; color: var(--muted); font: 10px "DM Mono", monospace; }
+.stock-panel { margin-top: 23px; padding-top: 21px; border-top: 1px solid var(--border); }
+.stock-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
+.stock-heading .eyebrow { margin-bottom: 6px; }
+.stock-heading h2 { margin: 0; font: 600 16px "Space Grotesk", sans-serif; }
+.api-badge { padding: 4px 6px; border: 1px solid #383e4e; border-radius: 5px; color: #aeb4c3; font: 9px "DM Mono", monospace; }
+#stock-search-form { display: grid; grid-template-columns: minmax(0,1fr) 97px; gap: 7px; }
+#stock-search-form input, #stock-search-form select { min-width: 0; height: 36px; padding: 0 9px; border: 1px solid #383e4e; border-radius: 7px; color: #d6d9e1; background: #202534; font-size: 11px; }
+#stock-search-form input::placeholder { color: #777e8e; }
+#stock-search-form button { grid-column: 1 / -1; min-height: 34px; }
+.stock-results { display: grid; gap: 8px; }
+.stock-card { display: grid; grid-template-columns: 70px minmax(0,1fr); gap: 9px; padding: 7px; border: 1px solid #292e3e; border-radius: 8px; background: #191e2b; }
+.stock-thumb { width: 70px; height: 52px; border-radius: 5px; object-fit: cover; background: #262b39; }
+.stock-card-copy { min-width: 0; align-self: center; }
+.stock-card-title { display: block; overflow: hidden; color: #e5e7ee; font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.stock-card-creator { display: block; margin-top: 4px; color: var(--muted); font: 9px "DM Mono", monospace; }
+.stock-card .button { grid-column: 1 / -1; min-height: 30px; }
 .detail-panel { min-width: 0; padding: 25px; }
 .empty-state { min-height: 590px; display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 32px; text-align: center; }
 .empty-art { width: 112px; height: 84px; position: relative; margin-bottom: 30px; }
@@ -75,6 +91,7 @@ h1 span { color: #8f96a8; }
 .metadata-item { padding: 13px 14px; border: 1px solid #292e3e; border-radius: 8px; background: #191e2b; }
 .metadata-label { display: block; margin-bottom: 7px; color: var(--muted); font: 10px "DM Mono", monospace; text-transform: uppercase; }
 .metadata-value { color: #e8eaf0; font-size: 13px; font-weight: 600; }
+.metadata-link { color: var(--accent); font-size: 12px; font-weight: 600; }
 .transcript-panel { margin-top: 20px; padding: 17px; border: 1px solid #292e3e; border-radius: 10px; background: #171b27; }
 .transcript-heading { align-items: flex-end; }
 .transcript-heading .eyebrow { margin-bottom: 6px; }

@@ -40,6 +40,25 @@
           </label>
           <p id="upload-status" class="muted upload-status" role="status">Videos stay on this machine.</p>
           <div id="video-list" class="video-list"></div>
+          <section class="stock-panel" aria-label="Stock video search">
+            <div class="stock-heading">
+              <div>
+                <p class="eyebrow">FIND MORE FOOTAGE</p>
+                <h2>Stock media</h2>
+              </div>
+              <span class="api-badge">API</span>
+            </div>
+            <form id="stock-search-form">
+              <input id="stock-query" type="search" maxlength="100" placeholder="Search clips…" aria-label="Search stock videos" required />
+              <select id="stock-provider" aria-label="Stock video provider">
+                <option value="coverr">Coverr</option>
+                <option value="pixabay">Pixabay</option>
+              </select>
+              <button id="stock-search-button" class="button button-primary" type="submit">Search</button>
+            </form>
+            <p id="stock-status" class="muted" role="status">Search Coverr, or add a Pixabay API key on the server.</p>
+            <div id="stock-results" class="stock-results"></div>
+          </section>
         </aside>
 
         <section class="detail-panel" aria-live="polite">

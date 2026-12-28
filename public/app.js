@@ -14,6 +14,12 @@ const transcriptText = document.querySelector("#transcript-text");
 const renderButton = document.querySelector("#render-button");
 const renderResult = document.querySelector("#render-result");
 const modelSelect = document.querySelector("#model-select");
+const stockSearchForm = document.querySelector("#stock-search-form");
+const stockQuery = document.querySelector("#stock-query");
+const stockProvider = document.querySelector("#stock-provider");
+const stockSearchButton = document.querySelector("#stock-search-button");
+const stockStatus = document.querySelector("#stock-status");
+const stockResults = document.querySelector("#stock-results");
 
 let videos = [];
 let selectedVideo = null;
@@ -37,6 +43,20 @@ function formatSize(bytes) {
     unit += 1;
   }
   return `${size.toFixed(unit ? 1 : 0)} ${units[unit]}`;
+}
+
+function trustedSourceUrl(video) {
+  try {
+    const url = new URL(video.sourceUrl);
+    const hostMatches =
+      video.source === "pixabay"
+        ? url.hostname === "pixabay.com" || url.hostname.endsWith(".pixabay.com")
+        : video.source === "coverr" &&
+          (url.hostname === "coverr.co" || url.hostname.endsWith(".coverr.co"));
+    return url.protocol === "https:" && hostMatches ? url.href : null;
+  } catch {
+    return null;
+  }
 }
 
 async function requestJson(url, options) {
@@ -85,6 +105,8 @@ async function selectVideo(video) {
     ["Resolution", `${video.width} × ${video.height}`],
     ["File size", formatSize(video.size)],
     ["Format", video.extension.slice(1).toUpperCase()],
+    ["Source", video.source || "Local upload"],
+    ["Creator", video.creator || "—"],
   ]) {
     const item = document.createElement("div");
     item.className = "metadata-item";
@@ -95,6 +117,22 @@ async function selectVideo(video) {
     data.className = "metadata-value";
     data.textContent = value;
     item.append(title, data);
+    metadata.append(item);
+  }
+  const sourceUrl = trustedSourceUrl(video);
+  if (sourceUrl) {
+    const item = document.createElement("div");
+    item.className = "metadata-item";
+    const title = document.createElement("span");
+    title.className = "metadata-label";
+    title.textContent = "Provider page";
+    const link = document.createElement("a");
+    link.className = "metadata-link";
+    link.href = sourceUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = `View on ${video.source}`;
+    item.append(title, link);
     metadata.append(item);
   }
   transcriptStatus.textContent = "Loading saved transcript…";
@@ -208,4 +246,67 @@ renderButton.addEventListener("click", async () => {
 loadVideos().catch((error) => {
   uploadStatus.textContent = error.message;
   uploadStatus.dataset.error = "true";
+});
+
+stockSearchForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const query = stockQuery.value.trim();
+  if (!query) return;
+  stockSearchButton.disabled = true;
+  stockStatus.textContent = `Searching ${stockProvider.value}…`;
+  stockResults.replaceChildren();
+  try {
+    const params = new URLSearchParams({ provider: stockProvider.value, q: query });
+    const result = await requestJson(`/api/stock/search?${params}`);
+    if (!result.items.length) {
+      stockStatus.textContent = "No videos found. Try a different search.";
+      return;
+    }
+    stockStatus.textContent = `${result.total} results · showing ${result.items.length}`;
+    for (const item of result.items) {
+      const card = document.createElement("article");
+      card.className = "stock-card";
+      const image = document.createElement("img");
+      image.className = "stock-thumb";
+      image.src = item.thumbnail;
+      image.alt = "";
+      const copy = document.createElement("div");
+      copy.className = "stock-card-copy";
+      const title = document.createElement("span");
+      title.className = "stock-card-title";
+      title.textContent = item.title;
+      const creator = document.createElement("span");
+      creator.className = "stock-card-creator";
+      creator.textContent = `${item.provider} · ${item.creator}`;
+      copy.append(title, creator);
+      const addButton = document.createElement("button");
+      addButton.type = "button";
+      addButton.className = "button button-secondary";
+      addButton.textContent = "Add to library";
+      addButton.addEventListener("click", async () => {
+        addButton.disabled = true;
+        addButton.textContent = "Downloading…";
+        try {
+          const video = await requestJson("/api/stock/import", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ provider: item.provider, id: item.id }),
+          });
+          await loadVideos();
+          await selectVideo(video);
+          addButton.textContent = "Added";
+        } catch (error) {
+          addButton.disabled = false;
+          addButton.textContent = "Try again";
+          stockStatus.textContent = error.message;
+        }
+      });
+      card.append(image, copy, addButton);
+      stockResults.append(card);
+    }
+  } catch (error) {
+    stockStatus.textContent = error.message;
+  } finally {
+    stockSearchButton.disabled = false;
+  }
 });
