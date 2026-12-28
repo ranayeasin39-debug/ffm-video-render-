@@ -143,7 +143,7 @@ async function selectVideo(video) {
   transcriptStatus.textContent = "Loading saved transcript…";
   transcriptText.textContent = "";
   voiceoverText.value = "";
-  voiceoverStatus.textContent = "Choose a voice and generate an MP3 voice-over.";
+  voiceoverStatus.textContent = "Set GEMINI_API_KEY on the server to enable voice-over.";
   voiceoverResult.hidden = true;
   voiceoverResult.replaceChildren();
   renderResult.hidden = true;

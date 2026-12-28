@@ -109,25 +109,23 @@
                   <p class="eyebrow">TEXT TO SPEECH</p>
                   <h3>Voice-over</h3>
                 </div>
-                <span class="muted">Text is sent to Microsoft Edge TTS.</span>
+                <span class="muted">Text is sent to Google Gemini.</span>
               </div>
-              <textarea id="voiceover-text" rows="5" maxlength="10000" placeholder="Transcribe this video or write voice-over text…"></textarea>
+              <textarea id="voiceover-text" rows="5" maxlength="4000" placeholder="Transcribe this video or write voice-over text…"></textarea>
               <div class="voiceover-controls">
                 <select id="voiceover-voice" aria-label="Voice-over voice">
-                  <optgroup label="বাংলা">
-                    <option value="bn-BD-NabanitaNeural">বাংলা · Nabanita (female)</option>
-                    <option value="bn-BD-PradeepNeural">বাংলা · Pradeep (male)</option>
-                  </optgroup>
-                  <optgroup label="English">
-                    <option value="en-US-AriaNeural">English (US) · Aria</option>
-                    <option value="en-US-GuyNeural">English (US) · Guy</option>
-                    <option value="en-GB-SoniaNeural">English (UK) · Sonia</option>
-                    <option value="en-GB-RyanNeural">English (UK) · Ryan</option>
+                  <optgroup label="Gemini voices">
+                    <option value="Kore">Kore · firm</option>
+                    <option value="Puck">Puck · upbeat</option>
+                    <option value="Charon">Charon · informative</option>
+                    <option value="Aoede">Aoede · breezy</option>
+                    <option value="Fenrir">Fenrir · excitable</option>
+                    <option value="Leda">Leda · youthful</option>
                   </optgroup>
                 </select>
                 <button id="voiceover-button" class="button button-primary" type="button">Generate MP3</button>
               </div>
-              <p id="voiceover-status" class="muted" role="status">Choose a voice and generate an MP3 voice-over.</p>
+              <p id="voiceover-status" class="muted" role="status">Set GEMINI_API_KEY on the server to enable voice-over.</p>
               <div id="voiceover-result" class="voiceover-result" hidden></div>
             </section>
             <div id="render-result" class="render-result" role="status" hidden></div>

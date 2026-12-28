@@ -22,15 +22,14 @@ const stockResultCache = new Map();
 const pythonScriptsDir = join(root, ".venv", process.platform === "win32" ? "Scripts" : "bin");
 const localPython = join(pythonScriptsDir, process.platform === "win32" ? "python.exe" : "python");
 const localWhisper = join(pythonScriptsDir, process.platform === "win32" ? "whisper.exe" : "whisper");
-const localEdgeTts = join(pythonScriptsDir, process.platform === "win32" ? "edge-tts.exe" : "edge-tts");
 const allowedExtensions = new Set([".mp4", ".mov", ".mkv", ".webm", ".m4v"]);
 const supportedVoices = new Set([
-  "bn-BD-NabanitaNeural",
-  "bn-BD-PradeepNeural",
-  "en-US-AriaNeural",
-  "en-US-GuyNeural",
-  "en-GB-SoniaNeural",
-  "en-GB-RyanNeural",
+  "Kore",
+  "Puck",
+  "Charon",
+  "Aoede",
+  "Fenrir",
+  "Leda",
 ]);
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
@@ -543,26 +542,96 @@ async function handleApi(request, response, url) {
   }
   if (request.method === "POST" && url.pathname === "/api/voiceover") {
     const { text, voice } = await readJson(request);
-    if (typeof text !== "string" || !text.trim() || text.length > 10000) {
-      return sendJson(response, 400, { error: "Enter voice-over text between 1 and 10,000 characters." });
+    if (typeof text !== "string" || !text.trim() || text.length > 4000) {
+      return sendJson(response, 400, { error: "Enter voice-over text between 1 and 4,000 characters." });
     }
     if (!supportedVoices.has(voice)) {
-      return sendJson(response, 400, { error: "Choose one of the supported English or Bengali voices." });
+      return sendJson(response, 400, { error: "Choose one of the supported Gemini voices." });
+    }
+    if (!process.env.GEMINI_API_KEY) {
+      return sendJson(response, 503, { error: "Set GEMINI_API_KEY on the server to generate voice-over." });
     }
     const id = randomUUID();
     const outputPath = join(voiceoversDir, `${id}.mp3`);
+    const pcmPath = join(voiceoversDir, `${id}.pcm`);
     try {
-      await run(
-        process.env.EDGE_TTS_BIN || (existsSync(localEdgeTts) ? localEdgeTts : "edge-tts"),
-        ["--voice", voice, "--text", text.trim(), "--write-media", outputPath],
-      );
+      let responseFromGemini;
+      try {
+        responseFromGemini = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent",
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "x-goog-api-key": process.env.GEMINI_API_KEY,
+            },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: text.trim() }] }],
+              generationConfig: {
+                responseModalities: ["AUDIO"],
+                speechConfig: {
+                  voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } },
+                },
+              },
+            }),
+            signal: AbortSignal.timeout(120000),
+          },
+        );
+      } catch {
+        throw stockError("Could not reach the Gemini TTS service.", 502);
+      }
+      if (!responseFromGemini.ok) {
+        throw stockError(`Gemini TTS returned HTTP ${responseFromGemini.status}. Check the API key and quota.`, 502);
+      }
+      let result;
+      try {
+        result = await responseFromGemini.json();
+      } catch {
+        throw stockError("Gemini TTS returned an invalid response.", 502);
+      }
+      if (!result || typeof result !== "object") {
+        throw stockError("Gemini TTS returned an invalid response.", 502);
+      }
+      const audioPart = result.candidates?.[0]?.content?.parts?.find((part) => part.inlineData)?.inlineData;
+      if (!audioPart?.data) throw stockError("Gemini TTS returned no audio.", 502);
+      const mimeType = typeof audioPart.mimeType === "string" ? audioPart.mimeType : "";
+      if (!/^audio\/pcm\b/i.test(mimeType)) {
+        throw stockError("Gemini TTS returned an unsupported audio format.", 502);
+      }
+      const sampleRate = Number(mimeType.match(/rate=(\d+)/i)?.[1] || 24000);
+      if (sampleRate < 8000 || sampleRate > 96000) {
+        throw stockError("Gemini TTS returned an unsupported sample rate.", 502);
+      }
+      const pcm = Buffer.from(audioPart.data, "base64");
+      if (!pcm.length || pcm.length > 50 * 1024 * 1024) {
+        throw stockError("Gemini TTS audio was empty or exceeded the 50 MB limit.", 502);
+      }
+      await writeFile(pcmPath, pcm);
+      await run("ffmpeg", [
+        "-y",
+        "-f",
+        "s16le",
+        "-ar",
+        String(sampleRate),
+        "-ac",
+        "1",
+        "-i",
+        pcmPath,
+        "-codec:a",
+        "libmp3lame",
+        "-q:a",
+        "3",
+        outputPath,
+      ]);
       if ((await stat(outputPath)).size === 0) {
-        throw new Error("Edge TTS returned an empty audio file.");
+        throw new Error("Gemini TTS returned an empty audio file.");
       }
       return sendJson(response, 201, { url: `/voiceovers/${id}.mp3`, voice });
     } catch (error) {
       await unlink(outputPath).catch(() => {});
       return sendJson(response, error.status ?? 500, { error: error.message });
+    } finally {
+      await unlink(pcmPath).catch(() => {});
     }
   }
   if (request.method === "POST" && url.pathname === "/api/render") {

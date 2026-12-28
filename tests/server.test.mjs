@@ -47,6 +47,7 @@ before(async () => {
       PORT: String(port),
       PIXABAY_API_KEY: "",
       COVERR_API_KEY: "",
+      GEMINI_API_KEY: "",
     },
     stdio: ["ignore", "ignore", "inherit"],
   });
@@ -119,11 +120,11 @@ test("requires a server-side Pixabay key and validates stock providers", async (
   assert.match((await invalidProvider.json()).error, /Pixabay or Coverr/);
 });
 
-test("validates voice-over text and voice before invoking Edge TTS", async () => {
+test("validates voice-over text and voice before invoking Gemini TTS", async () => {
   const emptyText = await fetch(`${baseUrl}/api/voiceover`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ text: "", voice: "bn-BD-NabanitaNeural" }),
+    body: JSON.stringify({ text: "", voice: "Kore" }),
   });
   assert.equal(emptyText.status, 400);
 
@@ -133,6 +134,14 @@ test("validates voice-over text and voice before invoking Edge TTS", async () =>
     body: JSON.stringify({ text: "Hello", voice: "unknown-voice" }),
   });
   assert.equal(unsupportedVoice.status, 400);
+
+  const missingKey = await fetch(`${baseUrl}/api/voiceover`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text: "Hello", voice: "Kore" }),
+  });
+  assert.equal(missingKey.status, 503);
+  assert.match((await missingKey.json()).error, /GEMINI_API_KEY/);
 });
 
 test("uploads a video and generates FFmpeg metadata and a thumbnail", { skip: !ffmpegAvailable }, async () => {
