@@ -37,7 +37,7 @@ The voice-over panel uses Gemini TTS to generate a downloadable MP3 from the sav
 
 ## Daily test reports
 
-GitHub Actions runs `npm test` against `main` daily at 00:00 UTC and can also be started manually from the Actions tab. The workflow installs FFmpeg for the upload/thumbnail integration test. If tests fail, it opens one `Daily test failure` issue and avoids creating another while that issue remains open.
+GitHub Actions runs `npm test` against `main` on every push, daily at 00:00 UTC, and on manual dispatch from the Actions tab. The workflow installs FFmpeg for the upload/thumbnail integration test. If tests fail, it opens one `Daily test failure` issue and avoids creating another while that issue remains open.
 
 To enable AI summaries, add `GEMINI_API_KEY` as a repository Actions secret. A separate, read-only job runs Gemini CLI 0.74.1 on the captured test output; it does not receive the issue-writing token or repository checkout. Test reporting and failure issues still work if the secret is missing or Gemini is unavailable.
 
