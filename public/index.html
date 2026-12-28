@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131d" />
+    <title>Video Reader</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Video Reader home">
+          <span class="brand-mark" aria-hidden="true">▶</span>
+          <span>FRAME<span class="brand-accent">READ</span></span>
+        </a>
+        <span class="topbar-note"><span class="status-dot"></span> LOCAL VIDEO WORKSPACE</span>
+      </header>
+
+      <section class="intro">
+        <p class="eyebrow">WATCH · UNDERSTAND · CREATE</p>
+        <h1>Your footage,<br /><span>with more to say.</span></h1>
+        <p class="intro-copy">Read the details, get a Whisper transcript, and turn your video into a captioned HyperFrames export.</p>
+      </section>
+
+      <section class="workspace" aria-label="Video workspace">
+        <aside class="library-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">YOUR WORKSPACE</p>
+              <h2>Video library</h2>
+            </div>
+            <span id="video-count" class="count-badge">0</span>
+          </div>
+          <label id="upload-zone" class="upload-zone" for="video-input">
+            <span class="upload-icon" aria-hidden="true">＋</span>
+            <span class="upload-title">Add a video</span>
+            <span class="upload-hint">MP4, MOV, MKV, M4V or WebM · up to 1 GB</span>
+            <input id="video-input" type="file" accept="video/mp4,video/quicktime,video/x-matroska,video/webm,.m4v" />
+          </label>
+          <p id="upload-status" class="muted upload-status" role="status">Videos stay on this machine.</p>
+          <div id="video-list" class="video-list"></div>
+        </aside>
+
+        <section class="detail-panel" aria-live="polite">
+          <div id="empty-state" class="empty-state">
+            <div class="empty-art" aria-hidden="true">
+              <div class="art-frame"><span>▶</span></div>
+              <i class="art-line line-one"></i><i class="art-line line-two"></i>
+            </div>
+            <p class="eyebrow">A BETTER WAY TO REVIEW</p>
+            <h2>Choose a video to begin</h2>
+            <p>Your library, playback, technical details, transcript, and exports will appear here.</p>
+          </div>
+          <div id="video-detail" class="video-detail" hidden>
+            <div class="player-wrap">
+              <video id="player" controls playsinline preload="metadata"></video>
+            </div>
+            <div class="video-title-row">
+              <div>
+                <p class="eyebrow">NOW READING</p>
+                <h2 id="video-name"></h2>
+              </div>
+              <button id="render-button" class="button button-secondary" type="button">Create HyperFrames video <span aria-hidden="true">↗</span></button>
+            </div>
+            <div id="metadata" class="metadata-grid"></div>
+            <section class="transcript-panel">
+              <div class="transcript-heading">
+                <div>
+                  <p class="eyebrow">SPEECH TO TEXT</p>
+                  <h3>Whisper transcript</h3>
+                </div>
+                <div class="transcript-actions">
+                  <select id="model-select" aria-label="Whisper model">
+                    <option value="base">Base · balanced</option>
+                    <option value="tiny">Tiny · faster</option>
+                    <option value="small">Small · more accurate</option>
+                    <option value="medium">Medium · high accuracy</option>
+                    <option value="large">Large · best accuracy</option>
+                  </select>
+                  <button id="transcribe-button" class="button button-primary" type="button">Transcribe</button>
+                </div>
+              </div>
+              <p id="transcript-status" class="muted" role="status">Generate a transcript locally with OpenAI Whisper.</p>
+              <div id="transcript-text" class="transcript-text"></div>
+            </section>
+            <div id="render-result" class="render-result" role="status" hidden></div>
+          </div>
+        </section>
+      </section>
+      <footer>Powered by FFmpeg · Whisper · HyperFrames <span>YOUR MEDIA DOESN’T LEAVE YOUR DEVICE</span></footer>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

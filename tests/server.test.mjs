@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { after, before, test } from "node:test";
+import { createServer } from "node:net";
+import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const fixtureId = randomUUID();
+const fixtureVideoPath = `${root}/data/videos/${fixtureId}.mp4`;
+const fixtureMetadataPath = `${root}/data/videos/${fixtureId}.json`;
+let child;
+let baseUrl;
+
+before(async () => {
+  await mkdir(`${root}/data/videos`, { recursive: true });
+  await writeFile(fixtureVideoPath, "0123456789");
+  await writeFile(
+    fixtureMetadataPath,
+    JSON.stringify({
+      id: fixtureId,
+      name: "test-video.mp4",
+      extension: ".mp4",
+      size: 10,
+      duration: 1,
+      width: 16,
+      height: 9,
+      uploadedAt: new Date().toISOString(),
+    }),
+  );
+  const portProbe = createServer();
+  await new Promise((resolve, reject) => {
+    portProbe.once("error", reject);
+    portProbe.listen(0, "127.0.0.1", resolve);
+  });
+  const { port } = portProbe.address();
+  await new Promise((resolve, reject) => portProbe.close((error) => (error ? reject(error) : resolve())));
+
+  baseUrl = `http://127.0.0.1:${port}`;
+  child = spawn(process.execPath, ["src/server.mjs"], {
+    cwd: root,
+    env: { ...process.env, HOST: "127.0.0.1", PORT: String(port) },
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    if (child.exitCode !== null) throw new Error(`Server exited with code ${child.exitCode}.`);
+    try {
+      await fetch(baseUrl);
+      return;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+  throw new Error("Server did not start within five seconds.");
+});
+
+after(() => {
+  if (child && child.exitCode === null) child.kill("SIGTERM");
+  return Promise.all([
+    rm(fixtureVideoPath, { force: true }),
+    rm(fixtureMetadataPath, { force: true }),
+  ]);
+});
+
+test("serves the reader UI and video library API", async () => {
+  const page = await fetch(baseUrl);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /Video Reader/);
+
+  const response = await fetch(`${baseUrl}/api/videos`);
+  assert.equal(response.status, 200);
+  assert.ok(Array.isArray(await response.json()));
+});
+
+test("returns JSON errors for missing media", async () => {
+  const response = await fetch(`${baseUrl}/media/00000000-0000-0000-0000-000000000000`);
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Video not found." });
+});
+
+test("supports byte-range playback and missing saved transcripts", async () => {
+  const media = await fetch(`${baseUrl}/media/${fixtureId}`, {
+    headers: { range: "bytes=2-5" },
+  });
+  assert.equal(media.status, 206);
+  assert.equal(media.headers.get("content-range"), "bytes 2-5/10");
+  assert.equal(await media.text(), "2345");
+
+  const transcript = await fetch(`${baseUrl}/api/transcripts/${fixtureId}`);
+  assert.equal(transcript.status, 200);
+  assert.deepEqual(await transcript.json(), { transcript: null });
+});
+
+test("rejects unsupported upload extensions", async () => {
+  const response = await fetch(`${baseUrl}/api/upload?name=notes.txt`, {
+    method: "POST",
+    body: "not a video",
+  });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /Upload an MP4/);
+});
