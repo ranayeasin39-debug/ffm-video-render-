@@ -6,7 +6,7 @@ A local video workspace for playback, FFmpeg-based video details and thumbnails,
 
 - Node.js 20 or later
 - FFmpeg and FFprobe on `PATH`
-- OpenAI Whisper CLI (`whisper`) for transcription
+- faster-whisper or OpenAI Whisper CLI (`whisper`) for transcription
 - Edge TTS CLI (`edge-tts`) for voice-over MP3
 - HyperFrames CLI (`hyperframes`) on `PATH` for MP4 export
 
@@ -14,11 +14,11 @@ Install FFmpeg using your operating system's package manager. Install Whisper in
 
 ```sh
 python3 -m venv .venv
-.venv/bin/pip install -U openai-whisper edge-tts
+.venv/bin/pip install -U faster-whisper edge-tts
 npm install --global hyperframes
 ```
 
-The app automatically uses `.venv/bin/whisper` and `.venv/bin/edge-tts` when present. The first Whisper run downloads the selected model; model files and uploaded videos remain local.
+The app prefers `.venv/bin/whisper` when the OpenAI CLI is installed; otherwise it uses faster-whisper on CPU with int8. It automatically uses `.venv/bin/edge-tts` for voice-over. The first transcription downloads the selected model; model files and uploaded videos remain local.
 
 ### Stock media APIs
 

@@ -20,6 +20,7 @@ const voiceoversDir = join(dataDir, "voiceovers");
 const maxUploadBytes = 1024 * 1024 * 1024;
 const stockResultCache = new Map();
 const pythonScriptsDir = join(root, ".venv", process.platform === "win32" ? "Scripts" : "bin");
+const localPython = join(pythonScriptsDir, process.platform === "win32" ? "python.exe" : "python");
 const localWhisper = join(pythonScriptsDir, process.platform === "win32" ? "whisper.exe" : "whisper");
 const localEdgeTts = join(pythonScriptsDir, process.platform === "win32" ? "edge-tts.exe" : "edge-tts");
 const allowedExtensions = new Set([".mp4", ".mov", ".mkv", ".webm", ".m4v"]);
@@ -505,15 +506,35 @@ async function handleApi(request, response, url) {
     }
     const transcriptPath = join(transcriptsDir, `${id}.json`);
     try {
-      await run(process.env.WHISPER_BIN || (existsSync(localWhisper) ? localWhisper : "whisper"), [
-        join(videosDir, `${id}${video.extension}`),
-        "--model",
-        model,
-        "--output_format",
-        "json",
-        "--output_dir",
-        transcriptsDir,
-      ]);
+      const videoPath = join(videosDir, `${id}${video.extension}`);
+      if (process.env.WHISPER_BIN || existsSync(localWhisper)) {
+        await run(process.env.WHISPER_BIN || localWhisper, [
+          videoPath,
+          "--model",
+          model,
+          "--output_format",
+          "json",
+          "--output_dir",
+          transcriptsDir,
+        ]);
+      } else if (existsSync(localPython)) {
+        await run(localPython, [
+          join(root, "src", "transcribe_faster_whisper.py"),
+          videoPath,
+          model,
+          transcriptPath,
+        ]);
+      } else {
+        await run("whisper", [
+          videoPath,
+          "--model",
+          model,
+          "--output_format",
+          "json",
+          "--output_dir",
+          transcriptsDir,
+        ]);
+      }
       const transcript = JSON.parse(await readFile(transcriptPath, "utf8"));
       return sendJson(response, 200, { transcript });
     } catch (error) {
