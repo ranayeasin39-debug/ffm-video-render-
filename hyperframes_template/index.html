@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920" />
+  <title>Auto Reel Composition</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #root {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: radial-gradient(circle at 20% 20%, #0d2440 0%, #070b16 55%, #0c1026 100%);
+      font-family: "Noto Sans Bengali", "Inter", system-ui, sans-serif;
+      color: #f5f8ff;
+      position: relative;
+    }
+    .grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(120, 160, 220, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(120, 160, 220, 0.08) 1px, transparent 1px);
+      background-size: 90px 90px;
+    }
+    .progress {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 12px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00e5ff, #7c4dff, #00e676);
+    }
+    .badge {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 14px 36px;
+      border-radius: 999px;
+      background: rgba(16, 26, 48, 0.88);
+      border: 2px solid rgba(0, 229, 255, 0.65);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .hero {
+      position: absolute;
+      top: 480px;
+      left: 80px;
+      right: 80px;
+      padding: 72px 56px;
+      border-radius: 44px;
+      background: rgba(16, 26, 52, 0.90);
+      border: 3px solid rgba(0, 229, 255, 0.6);
+      text-align: center;
+      box-shadow: 0 30px 100px rgba(0, 229, 255, 0.16);
+    }
+    .hero h1 {
+      font-size: 72px;
+      line-height: 1.15;
+      margin-bottom: 24px;
+      background: linear-gradient(90deg, #ffffff, #00e5ff);
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+    .hero p {
+      font-size: 38px;
+      color: #a8bddc;
+      margin-bottom: 44px;
+    }
+    .cta {
+      display: inline-block;
+      padding: 26px 56px;
+      border-radius: 999px;
+      background: #00e5ff;
+      color: #07101c;
+      font-size: 46px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .caption-box {
+      position: absolute;
+      bottom: 210px;
+      left: 72px;
+      right: 72px;
+      padding: 32px 40px;
+      border-radius: 30px;
+      background: rgba(8, 12, 24, 0.88);
+      border: 2px solid rgba(0, 229, 255, 0.45);
+      text-align: center;
+      font-size: 42px;
+      font-weight: 700;
+      line-height: 1.38;
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .footer {
+      position: absolute;
+      bottom: 125px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 26px;
+      color: rgba(165, 185, 215, 0.72);
+    }
+  </style>
+</head>
+<body>
+  <div id="root" class="clip" data-composition-id="main" data-start="0" data-duration="__DURATION__">
+    <div class="grid"></div>
+    <div class="progress"><div class="progress-fill" id="bar"></div></div>
+    <div class="badge" id="badge">__TITLE__</div>
+
+    <div class="hero" id="hero">
+      <h1>HyperFrames + FFmpeg</h1>
+      <p>Whisper • Edge TTS • Gemini TTS</p>
+      <div class="cta" id="cta">__CTA__</div>
+    </div>
+
+    <div class="caption-box" id="caption">...</div>
+    <div class="footer">ffm-video-render • Automated 9:16 Pipeline</div>
+  </div>
+
+  <script>
+    const DURATION = __DURATION__;
+    const CAPTIONS = __CAPTIONS_JSON__;
+    const captionEl = document.getElementById("caption");
+
+    const tl = gsap.timeline({ paused: true });
+    tl.to("#bar", { width: "100%", duration: DURATION, ease: "none" }, 0);
+    tl.from("#hero", { y: 60, opacity: 0, duration: 0.7, ease: "power3.out" }, 0);
+    tl.to("#cta", { scale: 1.06, duration: 0.55, yoyo: true, repeat: Math.max(1, Math.floor(DURATION / 1.1)), ease: "sine.inOut" }, 0.8);
+
+    CAPTIONS.forEach((c) => {
+      tl.call(() => { captionEl.textContent = c.text; }, [], c.start);
+    });
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["main"] = tl;
+  </script>
+</body>
+</html>
