@@ -1,13 +1,13 @@
-Paid video editor charai ekhon nijer AI Reel banate parben. Ei workflow ta cholbe apnar GitHub repository thekei.
+Apni ki janen, GitHub repository diyeo ekta complete AI video workflow chalano jay?
 
-Prothome ChatGPT diye topic, script aar seven ta scene plan korun. Prottek scene-er message clear aar short rakhun.
+Ekta simple command dilei GitHub Actions render process start kore, ar final video artifact hisebe save hoy.
 
-Tarpor HyperFrames diye motion graphics, animated text, aar scene transition ready korun. Design hobe vertical nine by sixteen format-e.
+HyperFrames animated scene, motion graphics, stylish text overlay aar smooth transition toiri kore.
 
-Gemini TTS female voice-e natural Banglish voiceover generate korbe. Soft, warm, smiling delivery—robotic shonabe na.
+Gemini TTS soft, natural female Banglish voiceover banay. Gemini kaj na korle Edge TTS backup hisebe voice generate kore.
 
-Whisper voiceover shune automatic subtitle aar timing ber korbe. Tai manually timestamp type korte hobe na.
+Whisper voiceover shune subtitle aar timing automatically ber kore, tai manually timestamp likhte hoy na.
 
-Shobsheshe FFmpeg voice, music, subtitle aar animation combine kore one zero eighty by nineteen twenty MP4 render korbe.
+Sheshe FFmpeg voiceover, background music, sound effects, overlay aar subtitle combine kore 1080 by 1920 vertical MP4 render kore.
 
-Workflow ta try korte chaile comment korun REPO, aar GitHub repository follow korun.
+Ei puro GitHub Repository setup guide pete comment korun SETUP. Ar follow korte bhulben na!
