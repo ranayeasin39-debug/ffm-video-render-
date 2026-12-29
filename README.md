@@ -51,14 +51,44 @@ Open <http://127.0.0.1:3000>. Select or drop a video to upload it, or search Cov
 
 Uploads, transcripts, HyperFrames projects, and rendered videos are kept under `data/`. Do not expose this development server to the public internet: it intentionally has no authentication. To use a different address, set `HOST` and `PORT` before starting the server.
 
-## One-click AI Reel render (Gemini + Edge TTS + Whisper + FFmpeg)
+## One-click AI Reel render (HyperFrames + Gemini/Edge TTS + Whisper + FFmpeg)
 
-1. For Gemini-first mode, add a repository secret named `GEMINI_API_KEY` under **Settings → Secrets and variables → Actions**. Never paste the key into a source file. The secret is optional if you choose Edge-only mode.
+The GitHub Actions render now has a HyperFrames stage. The Python/FFmpeg script creates the animated scene source; HyperFrames then renders that 9:16 composition to MP4, and the voice/subtitle stage adds narration, Whisper captions, and final audio mixing. This means HyperFrames is actively used in CI, while the Python renderer remains the scene-source generator.
+
+### Run it manually
+1. For Gemini-first mode, add a repository secret named `GEMINI_API_KEY` under **Settings → Secrets and variables → Actions**. The secret is optional if you choose Edge-only mode.
 2. Open **Actions → Render AI Reel → Run workflow**.
 3. Choose duration, badge, CTA, Gemini voice, Whisper model, and **TTS provider**:
    - `auto`: try Gemini first; if any Gemini scene fails (including quota/rate limit), regenerate the complete narration with Edge TTS so the reel uses one consistent voice.
    - `gemini`: require Gemini; stop if it fails.
    - `edge`: use Edge TTS only; no Gemini API key is needed.
-4. Download the `ai-reel-final` artifact. It contains the final MP4, generated WAV voiceover, and Whisper SRT subtitles.
+4. Download the `ai-reel-final` artifact. It contains the final MP4, HyperFrames-rendered base MP4, generated WAV voiceover, and Whisper SRT subtitles.
 
-The workflow uses the seven paragraphs in `assets/voiceover.txt`. Keep exactly seven paragraphs (one blank line between scenes) when editing the narration. Gemini requests are spaced by 21 seconds to reduce free-tier rate-limit errors. Edge fallback uses the `bn-BD-NabanitaNeural` voice by default; set `EDGE_TTS_VOICE` to another supported Edge voice if desired. Edge TTS is an unofficial client of Microsoft's online speech service, so availability and usage limits may change. Faster-whisper transcribes the selected voice; FFmpeg mixes narration with the existing sound bed and burns subtitles into the final 1080×1920 video. HyperFrames remains available in the local app export workflow; the GitHub Actions renderer currently uses the repository's Python/FFmpeg animation renderer.
+### Trigger from ChatGPT, Gemini, Claude, or another agent
+The same workflow accepts GitHub's `repository_dispatch` event type `render-ai-reel`, as well as `workflow_call` from another workflow. An AI assistant can trigger it by calling GitHub's REST API with a user-authorized token:
+
+```http
+POST https://api.github.com/repos/ranayeasin39-debug/ffm-video-render-/dispatches
+Accept: application/vnd.github+json
+Authorization: Bearer YOUR_GITHUB_TOKEN
+X-GitHub-Api-Version: 2022-11-28
+Content-Type: application/json
+
+{
+  "event_type": "render-ai-reel",
+  "client_payload": {
+    "duration_seconds": "55",
+    "badge_text": "GITHUB + GEMINI AI REEL",
+    "cta_text": "COMMENT REPO",
+    "tts_provider": "auto",
+    "gemini_voice": "Achernar",
+    "whisper_model": "base"
+  }
+}
+```
+
+Use a fine-grained GitHub token restricted to this repository with **Contents: Read and write** permission for `repository_dispatch`. Keep the token in the AI service's secure connection/secret store; never paste it into prompts, source files, or chat messages. ChatGPT, Gemini, and Claude do not gain permission automatically: each needs an authorized GitHub connection or a secure action/tool configured to make this API request. The workflow itself does not store or expose the token.
+
+The workflow uses the seven paragraphs in `assets/voiceover.txt`. Keep exactly seven paragraphs (one blank line between scenes) when editing the narration. Gemini requests are spaced by 21 seconds to reduce free-tier rate-limit errors. Edge fallback uses the `bn-BD-NabanitaNeural` voice by default; set `EDGE_TTS_VOICE` to another supported Edge voice if desired. Edge TTS is an unofficial client of Microsoft's online speech service, so availability and usage limits may change. Faster-whisper transcribes the selected voice; FFmpeg mixes narration with the existing sound bed and burns subtitles into the final 1080×1920 video.
+
+HyperFrames CLI requires Node.js 22.19 or newer and FFmpeg. The workflow pins HyperFrames 0.10.80 and provisions its browser before rendering. See the [HyperFrames CLI documentation](https://github.com/heygen-com/hyperframes/blob/main/docs/packages/cli.mdx).
