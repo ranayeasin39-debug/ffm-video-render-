@@ -51,11 +51,14 @@ Open <http://127.0.0.1:3000>. Select or drop a video to upload it, or search Cov
 
 Uploads, transcripts, HyperFrames projects, and rendered videos are kept under `data/`. Do not expose this development server to the public internet: it intentionally has no authentication. To use a different address, set `HOST` and `PORT` before starting the server.
 
-## One-click AI Reel render (Gemini + Whisper + FFmpeg)
+## One-click AI Reel render (Gemini + Edge TTS + Whisper + FFmpeg)
 
-1. In GitHub, open **Settings → Secrets and variables → Actions** and add a repository secret named `GEMINI_API_KEY` (Google AI Studio API key). Never paste the key into a source file.
+1. For Gemini-first mode, add a repository secret named `GEMINI_API_KEY` under **Settings → Secrets and variables → Actions**. Never paste the key into a source file. The secret is optional if you choose Edge-only mode.
 2. Open **Actions → Render AI Reel → Run workflow**.
-3. Choose duration, badge, CTA, Gemini voice, and Whisper model, then start the run.
+3. Choose duration, badge, CTA, Gemini voice, Whisper model, and **TTS provider**:
+   - `auto`: try Gemini first; if any Gemini scene fails (including quota/rate limit), regenerate the complete narration with Edge TTS so the reel uses one consistent voice.
+   - `gemini`: require Gemini; stop if it fails.
+   - `edge`: use Edge TTS only; no Gemini API key is needed.
 4. Download the `ai-reel-final` artifact. It contains the final MP4, generated WAV voiceover, and Whisper SRT subtitles.
 
-The workflow uses the seven paragraphs in `assets/voiceover.txt`. Keep exactly seven paragraphs (one blank line between scenes) when editing the narration. Gemini TTS generates each scene with the selected voice; faster-whisper transcribes the generated voice; FFmpeg mixes narration with the existing sound bed and burns subtitles into the final 1080×1920 video. HyperFrames remains available in the local app export workflow; the GitHub Actions renderer currently uses the repository's Python/FFmpeg animation renderer.
+The workflow uses the seven paragraphs in `assets/voiceover.txt`. Keep exactly seven paragraphs (one blank line between scenes) when editing the narration. Gemini requests are spaced by 21 seconds to reduce free-tier rate-limit errors. Edge fallback uses the `bn-BD-NabanitaNeural` voice by default; set `EDGE_TTS_VOICE` to another supported Edge voice if desired. Edge TTS is an unofficial client of Microsoft's online speech service, so availability and usage limits may change. Faster-whisper transcribes the selected voice; FFmpeg mixes narration with the existing sound bed and burns subtitles into the final 1080×1920 video. HyperFrames remains available in the local app export workflow; the GitHub Actions renderer currently uses the repository's Python/FFmpeg animation renderer.
