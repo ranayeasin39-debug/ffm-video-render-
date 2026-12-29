@@ -13,8 +13,8 @@ FPS = 30
 SR = 48000
 DUR = float(os.getenv("DURATION_SECONDS", "39.0"))
 TOTAL_FRAMES = int(FPS * DUR)
-BADGE_TEXT = os.getenv("BADGE_TEXT", "FREE GITHUB + GEMINI REEL")
-CTA_TEXT = os.getenv("CTA_TEXT", 'COMMENT  "REPO"')
+BADGE_TEXT = os.getenv("BADGE_TEXT", "GITHUB AI VIDEO WORKFLOW")
+CTA_TEXT = os.getenv("CTA_TEXT", "SETUP")
 
 OUT_DIR = Path("output")
 WORK_DIR = Path("work_reel")
@@ -189,7 +189,7 @@ def main():
     F_MONO_LG = load_font(FONT_MONO, 29)
     F_MONO_SM = load_font(FONT_MONO, 25)
     F_BN_CAP = load_font(FONT_BN_BOLD or FONT_EN_BOLD, 42)
-    F_CTA = load_font(FONT_EN_BOLD, 56)
+    F_CTA = load_font(FONT_BN_BOLD or FONT_EN_BOLD, 64)
 
     CYAN = (0, 229, 255)
     VIOLET = (140, 82, 255)
@@ -224,17 +224,8 @@ def main():
             draw.text((x + 3, y + 4), text, font=font, fill=(0, 0, 0, 150))
         draw.text((x, y), text, font=font, fill=fill)
 
-    CAPTIONS = [
-        (0.00, 1.65, "পেইড ভিডিও এডিটর লাগবে না!"),
-        (1.65, 6.45, "একটা ফ্রি গিটহাব রেপো আর জেমিনি দিয়ে নিজেই অটোমেটিক রিল বানান"),
-        (6.45, 11.95, "ভয়েস-ওভার, ক্যাপশন, এডিটিং—সব আলাদা করতে অনেক সময় লাগে"),
-        (11.95, 14.95, "তাই বানিয়েছি একটা সিম্পল গিটহাব পাইপলাইন"),
-        (14.95, 19.20, "প্রথমে জেমিনি টিটিএস ন্যাচারাল ভয়েস-ওভার জেনারেট করে"),
-        (19.20, 24.60, "তারপর ফাস্টার-হুইসপার সিপিইউ-তেই অ্যাকিউরেট সাবটাইটেল বের করে"),
-        (24.60, 31.95, "শেষে এফএফএমপেগ সব কম্বাইন করে ভার্টিকাল রিল রেন্ডার করে—একদম ফ্রি-তে!"),
-        (31.95, 35.10, "এই পাইপলাইনটা ট্রাই করতে চাইলে কমেন্টে লিখুন ‘রেপো’"),
-        (35.10, DUR, "আর ডেইলি টেক টিপসের জন্য ফলো করতে ভুলবেন না!"),
-    ]
+    # Spoken-word captions are generated from the actual voiceover by Whisper in the final stage.
+    CAPTIONS = []
 
     cmd = [
         "ffmpeg", "-y",
@@ -266,27 +257,27 @@ def main():
         if t < 6.45:
             p1 = ease_back(t / 0.45)
             ys = int((1 - p1) * 70)
-            draw_centered(draw, "NO PAID", 390 + ys, F_HERO, WHITE)
-            draw_centered(draw, "EDITOR", 495 + ys, F_HERO, ROSE)
+            draw_centered(draw, "BUILD AI", 390 + ys, F_HERO, WHITE)
+            draw_centered(draw, "VIDEO", 495 + ys, F_HERO, ROSE)
             if t > 1.1:
                 sp = ease_out((t - 1.1) / 0.35)
                 draw.line([(240, 600), (int(240 + 600 * sp), int(600 - 190 * sp))], fill=CYAN + (245,), width=14)
             if t > 1.45:
                 dy = int((1 - ease_back((t - 1.45) / 0.55)) * 90)
                 draw.rounded_rectangle([90, 675 + dy, W - 90, 1140 + dy], radius=44, fill=(16, 26, 52, 240), outline=CYAN + (210,), width=4)
-                draw_centered(draw, "AUTO VIDEO PIPELINE", 740 + dy, F_TAG, CYAN, shadow=False)
+                draw_centered(draw, "GITHUB-POWERED WORKFLOW", 740 + dy, F_TAG, CYAN, shadow=False)
                 draw_centered(draw, "GitHub Repo", 825 + dy, F_HERO_SM, WHITE)
-                draw_centered(draw, "+ Gemini TTS", 920 + dy, F_HERO_SM, VIOLET)
+                draw_centered(draw, "+ HyperFrames + FFmpeg", 920 + dy, F_HERO_SM, VIOLET)
                 draw.rounded_rectangle([290, 1028 + dy, W - 290, 1094 + dy], radius=33, fill=EMERALD + (235,))
-                draw_centered(draw, "100% FREE", 1041 + dy, F_TAG, (7, 15, 22), shadow=False)
+                draw_centered(draw, "AUTOMATED", 1041 + dy, F_TAG, (7, 15, 22), shadow=False)
         elif t < 11.95:
             lt = t - 6.45
-            draw_centered(draw, "MANUAL EDITING", 265, F_HERO_SM, WHITE)
-            draw_centered(draw, "TAKES FOREVER", 350, F_HERO_SM, ROSE)
+            draw_centered(draw, "ONE REPO • SIX TOOLS", 265, F_HERO_SM, WHITE)
+            draw_centered(draw, "ONE AUTOMATED FLOW", 350, F_HERO_SM, ROSE)
             for idx, (d, num, title, desc, col) in enumerate([
-                (0.6, "01", "Separate Voice-Over", "Slow recording & retakes", ROSE),
-                (1.65, "02", "Manual Captions", "Hours typing timestamps", AMBER),
-                (2.7, "03", "Timeline Editing", "Complex paid software", VIOLET),
+                (0.35, "01", "GitHub Actions", "Starts the render workflow", CYAN),
+                (1.25, "02", "HyperFrames", "Animated scenes and overlays", VIOLET),
+                (2.15, "03", "Whisper + FFmpeg", "Timed subtitles and final MP4", EMERALD),
             ]):
                 if lt >= d:
                     dx = int((1 - ease_back((lt - d) / 0.45)) * (180 if idx % 2 == 0 else -180))
@@ -297,11 +288,11 @@ def main():
         elif t < 14.95:
             draw_centered(draw, "ONE SIMPLE PIPELINE", 290, F_HERO_SM, CYAN)
             for i, (st, name, desc, col) in enumerate([
-                ("STEP 1", "Gemini TTS", "Natural Voice-Over", CYAN),
-                ("STEP 2", "faster-whisper", "Auto Subtitles (CPU)", VIOLET),
-                ("STEP 3", "FFmpeg", "9:16 Vertical Render", EMERALD),
+                ("STEP 1", "HyperFrames", "Motion graphics + overlays", CYAN),
+                ("STEP 2", "Gemini / Edge TTS", "Female Banglish voiceover", VIOLET),
+                ("STEP 3", "Whisper + FFmpeg", "Timed captions + final MP4", EMERALD),
             ]):
-                cy = 505 + i * 260
+                cy = 470 + i * 230
                 draw.rounded_rectangle([130, cy, W - 130, cy + 185], radius=36, fill=(16, 26, 52, 242), outline=col + (230,), width=4)
                 draw.text((170, cy + 44), f"{st}  •  {name}", font=F_CARD, fill=WHITE)
                 draw.text((170, cy + 114), desc, font=F_SUB, fill=MUTED)
@@ -335,11 +326,12 @@ def main():
         else:
             pulse = 1.0 + 0.04 * math.sin(t * 7.0)
             bw, bh = int(700 * pulse), int(156 * pulse)
-            draw_centered(draw, "TRY IT", 360, F_HERO, WHITE)
-            draw_centered(draw, "FOR FREE", 465, F_HERO, EMERALD)
+            draw_centered(draw, "GET THE GUIDE", 340, F_HERO_SM, WHITE)
+            draw_centered(draw, "COMMENT BELOW", 435, F_HERO_SM, EMERALD)
             draw.rounded_rectangle([(W - bw) // 2, 765, (W + bw) // 2, 765 + bh], radius=78, fill=CYAN + (255,), outline=WHITE, width=4)
-            draw_centered(draw, CTA_TEXT, 765 + (bh - 66) // 2, F_CTA, (7, 14, 24), shadow=False)
-            draw_centered(draw, "FOLLOW FOR TECH TIPS", 1060, F_TAG, WHITE, shadow=False)
+            draw_centered(draw, CTA_TEXT, 765 + (bh - 76) // 2, F_CTA, (7, 14, 24), shadow=False)
+            draw_centered(draw, "এই পুরো GitHub Repository setup guide পেতে", 1000, F_BN_CAP, WHITE, shadow=False)
+            draw_centered(draw, "কমেন্ট করুন ‘SETUP’। আর follow করতে ভুলবেন না!", 1060, F_BN_CAP, WHITE, shadow=False)
 
         for cs, ce, ct in CAPTIONS:
             if cs <= t < ce:
