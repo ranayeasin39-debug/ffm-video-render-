@@ -5,6 +5,7 @@ import base64
 import json
 import os
 import subprocess
+import time
 import wave
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -21,6 +22,10 @@ MODEL = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
 VOICE = os.getenv("GEMINI_TTS_VOICE", "Achernar")
 WHISPER_MODEL = os.getenv("WHISPER_MODEL", "base")
 WHISPER_LANGUAGE = os.getenv("WHISPER_LANGUAGE", "bn")
+EDGE_TTS_VOICE = os.getenv("EDGE_TTS_VOICE", "bn-BD-NabanitaNeural")
+TTS_PROVIDER = os.getenv("TTS_PROVIDER", "auto").lower()
+GEMINI_REQUEST_GAP = max(0, int(os.getenv("GEMINI_REQUEST_GAP_SECONDS", "21")))
+LAST_GEMINI_REQUEST = 0.0
 BASE_VIDEO = OUT / "free_github_gemini_reel.mp4"
 VOICE_WAV = OUT / "voiceover.wav"
 SRT = OUT / "captions.srt"
@@ -59,6 +64,11 @@ def extract_wav(audio_bytes):
 
 
 def generate_scene(text, index, api_key):
+    global LAST_GEMINI_REQUEST
+    wait_for = GEMINI_REQUEST_GAP - (time.monotonic() - LAST_GEMINI_REQUEST)
+    if LAST_GEMINI_REQUEST and wait_for > 0:
+        print(f"Gemini request pacing: waiting {wait_for:.1f}s before scene {index}")
+        time.sleep(wait_for)
     style = (
         "Read the following script as one female narrator. Soft intimate whisper, "
         "warm smiling and friendly, natural conversational Banglish, clear English "
@@ -81,6 +91,7 @@ def generate_scene(text, index, api_key):
         headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
         method="POST",
     )
+    LAST_GEMINI_REQUEST = time.monotonic()
     try:
         with urlopen(req, timeout=180) as response:
             result = json.loads(response.read().decode("utf-8"))
@@ -104,6 +115,43 @@ def generate_scene(text, index, api_key):
     path = extract_wav(audio_bytes)
     print(f"Generated scene {index}: {path} ({audio_part.get('mimeType', 'audio')})")
     return path
+
+
+def generate_edge_scene(text, index):
+    """Generate a scene with Microsoft's free Edge Neural TTS endpoint."""
+    work = WORK / "edge_parts"
+    work.mkdir(parents=True, exist_ok=True)
+    mp3_path = work / f"scene_{index:02}.mp3"
+    wav_path = work / f"scene_{index:02}.wav"
+    run(["python", "-m", "edge_tts", "--voice", EDGE_TTS_VOICE, "--text", text, "--write-media", str(mp3_path)])
+    run(["ffmpeg", "-y", "-i", str(mp3_path), "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", str(wav_path)])
+    with wave.open(str(wav_path), "rb") as wf:
+        if wf.getnframes() == 0:
+            raise RuntimeError(f"Edge TTS returned an empty audio segment for scene {index}.")
+    print(f"Generated scene {index} with Edge TTS ({EDGE_TTS_VOICE}): {wav_path}")
+    return wav_path
+
+
+def generate_voiceover(scenes):
+    """Prefer Gemini; if any Gemini scene fails, regenerate all scenes with Edge TTS."""
+    api_key = os.getenv("GEMINI_API_KEY")
+    if TTS_PROVIDER not in ("auto", "gemini", "edge"):
+        raise SystemExit("TTS_PROVIDER must be one of: auto, gemini, edge.")
+    if TTS_PROVIDER == "edge":
+        print("TTS_PROVIDER=edge: using Edge TTS for all scenes.")
+        return [generate_edge_scene(scene, i + 1) for i, scene in enumerate(scenes)]
+    if not api_key:
+        if TTS_PROVIDER == "gemini":
+            raise SystemExit("TTS_PROVIDER=gemini but GEMINI_API_KEY is missing.")
+        print("GEMINI_API_KEY is missing; using Edge TTS fallback for all scenes.")
+        return [generate_edge_scene(scene, i + 1) for i, scene in enumerate(scenes)]
+    try:
+        return [generate_scene(scene, i + 1, api_key) for i, scene in enumerate(scenes)]
+    except Exception as exc:
+        if TTS_PROVIDER == "gemini":
+            raise
+        print(f"Gemini TTS failed ({exc}). Switching the complete voiceover to Edge TTS.")
+        return [generate_edge_scene(scene, i + 1) for i, scene in enumerate(scenes)]
 
 
 def combine_wavs(paths, destination):
@@ -164,9 +212,6 @@ def mux_final():
 
 
 def main():
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise SystemExit("Missing GEMINI_API_KEY. Add it under GitHub Settings > Secrets and variables > Actions.")
     if not SCRIPT_PATH.exists():
         raise SystemExit(f"Voiceover script not found: {SCRIPT_PATH}")
     if not BASE_VIDEO.exists():
@@ -177,7 +222,7 @@ def main():
         raise SystemExit(f"Expected exactly 7 scene paragraphs in {SCRIPT_PATH}; found {len(scenes)}.")
     OUT.mkdir(exist_ok=True)
     WORK.mkdir(exist_ok=True)
-    parts = [generate_scene(scene, i + 1, api_key) for i, scene in enumerate(scenes)]
+    parts = generate_voiceover(scenes)
     combine_wavs(parts, VOICE_WAV)
     make_subtitles(VOICE_WAV)
     mux_final()
