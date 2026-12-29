@@ -32,13 +32,6 @@ on:
           - tiny
           - base
           - small
-  push:
-    paths:
-      - "scripts/render_reel_ci.py"
-      - "scripts/gemini_voice_subtitle.py"
-      - "assets/voiceover.txt"
-      - ".github/workflows/render-reel.yml"
-
 permissions:
   contents: read
 
