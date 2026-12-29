@@ -165,11 +165,19 @@ jobs:
             <div id="composition" data-composition-id="ai-reel" data-start="0" data-duration="{duration}" data-width="1080" data-height="1920">
               <video id="source" src="./base.mp4" playsinline preload="auto" data-has-audio="true" data-start="0" data-duration="{duration}" data-track-index="1"></video>
             </div>
+            <script src="./gsap.min.js"></script>
+            <script>
+              window.__timelines = window.__timelines || {{}};
+              window.__timelines["ai-reel"] = gsap.timeline({{ paused: true }});
+            </script>
           </body>
           </html>"""
           Path("hyperframes_reel/index.html").write_text(html, encoding="utf-8")
           PY
           cd hyperframes_reel
+          npm init -y
+          npm install --no-audit --no-fund gsap
+          cp node_modules/gsap/dist/gsap.min.js ./gsap.min.js
           hyperframes lint .
           hyperframes render --output ../output/hyperframes_render.mp4 --fps 30 --quality delivery
           cd ..
