@@ -1,34 +1,46 @@
 {
-  "badge": "EUROPE BUDGET TOUR",
-  "brand": "SHOHORFLY INTERNATIONAL",
+  "title": "Gemini GitHub Auto Video Editor",
   "language": "bn",
-  "edge_voice": "bn-BD-NabanitaNeural",
-  "gemini_voice": "Puck",
-  "accent_color": "#F5B942",
-  "cta_title": "সম্পূর্ণ ৭ দিনের আইটিনারি পেতে",
-  "cta_button": "কমেন্টে লিখুন: EUROPE",
-  "cta_footer": "WhatsApp: 01402064548",
-  "voice_script": "মাত্র এক লক্ষ নিরানব্বই হাজার নয়শত নিরানব্বই টাকায় তিনটি ইউরোপের দেশ ঘুরবেন—তাও আবার ইএমআই সুবিধাসহ! শোহরফ্লাই ইন্টারন্যাশনালের সাত দিন ছয় রাতের বাজেট ইউরোপ ট্যুর প্যাকেজে থাকছে ইতালি, ফ্রান্স এবং সুইজারল্যান্ড। রিটার্ন এয়ার টিকেট, ভিসা সাপোর্ট, হোটেল, ব্রেকফাস্ট, সিটি ট্যুর এবং ট্রাভেল ইন্স্যুরেন্স—সবকিছুই অন্তর্ভুক্ত, কোনো হিডেন চার্জ নেই। সিট সংখ্যা খুবই সীমিত। সম্পূর্ণ সাত দিনের আইটিনারি পেতে কমেন্টে লিখুন ইউরোপ, আর রিলটি সেভ করে রাখুন। সরাসরি বুকিংয়ের জন্য হোয়াটসঅ্যাপ করুন জিরো ওয়ান ফোর জিরো টু জিরো সিক্স ফোর ফাইভ ফোর এইট নম্বরে!",
+  "voice": "bn-BD-PradeepNeural",
+  "tts_provider": "edge",
+  "cta_keyword": "FILE",
+  "script": "ভিডিও শুট আর ভয়েসওভার নিজেই করেছেন, কিন্তু এডিটিংয়ের সময় পাচ্ছেন না? আর টেনশন নেই! আপনার র ভিডিও আর ম্যানুয়াল ভয়েসওভার শুধু Gemini-কে দিন। Gemini সরাসরি আপনার GitHub রেপোতে কমান্ড পাঠাবে—আর অটোমেটিক Whisper বসাবে বাংলা ক্যাপশন, HyperFrames ও GSAP যোগ করবে স্ন্যাপ কার্ড অ্যানিমেশন, আর FFmpeg সাউন্ড ইফেক্ট ও কালার গ্রেডিং করে দিয়ে দেবে একদম রেডি প্রো রিল! এই পুরো অটো-এডিটিং ফাইল পেতে এখনই কমেন্টে লিখুন FILE।",
   "scenes": [
     {
-      "keyword": "eiffel tower paris sunset",
-      "headline": "৳১,৯৯,৯৯৯",
-      "sub": "৩টি ইউরোপের দেশ • EMI Available"
+      "badge": "NO MANUAL EDITING",
+      "headline": "শুধু ভিডিও ও ভয়েস দিন!",
+      "subtext": "বাকি পুরো এডিট করবে AI",
+      "pixabay_query": "smartphone filming creator vertical",
+      "duration": 6
     },
     {
-      "keyword": "venice canal gondola italy",
-      "headline": "ইতালি • ফ্রান্স • সুইজারল্যান্ড",
-      "sub": "৭ দিন • ৬ রাত"
+      "badge": "STEP 1 • INPUT",
+      "headline": "র ভিডিও + ম্যানুয়াল ভয়েস",
+      "subtext": "Gemini-কে দিলেই কাজ শুরু",
+      "pixabay_query": "microphone voice recording desk",
+      "duration": 6
     },
     {
-      "keyword": "swiss alps lake mountain train",
-      "headline": "সবকিছু অন্তর্ভুক্ত",
-      "sub": "টিকেট • ভিসা • হোটেল • ব্রেকফাস্ট • সিটি ট্যুর"
+      "badge": "STEP 2 • AUTOMATION",
+      "headline": "Gemini → GitHub Repo",
+      "subtext": "অটো কমান্ডে ক্লাউড রেন্ডার চালু",
+      "pixabay_query": "coding laptop dark neon",
+      "duration": 7
     },
     {
-      "keyword": "paris night lights city",
-      "headline": "সিট সংখ্যা খুবই সীমিত",
-      "sub": "কোনো হিডেন চার্জ নেই • Save করে রাখুন"
+      "badge": "STEP 3 • PRO EDIT",
+      "headline": "Whisper + HyperFrames",
+      "subtext": "বাংলা ক্যাপশন • স্ন্যাপ কার্ড • SFX",
+      "pixabay_query": "video editing timeline screen",
+      "duration": 7
+    },
+    {
+      "badge": "READY TO POST",
+      "headline": "ফাইনাল 9:16 রিল রেডি!",
+      "subtext": "FFmpeg কালার পলিশ • অটো এক্সপোর্ট",
+      "pixabay_query": "social media reel creator phone",
+      "duration": 6,
+      "cta": "COMMENT \"FILE\""
     }
   ]
 }
