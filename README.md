@@ -65,7 +65,19 @@ The GitHub Actions render now has a HyperFrames stage. The Python/FFmpeg script 
 4. Download the `ai-reel-final` artifact. It contains the final MP4, HyperFrames-rendered base MP4, generated WAV voiceover, and Whisper SRT subtitles.
 
 ### Trigger from ChatGPT, Gemini, Claude, or another agent
-The same workflow accepts GitHub's `repository_dispatch` event type `render-ai-reel`, as well as `workflow_call` from another workflow. An AI assistant can trigger it by calling GitHub's REST API with a user-authorized token:
+
+**One-comment method (easiest):**
+1. Connect the AI assistant to this GitHub repository with permission to create issue comments.
+2. Open the [AI Reel Render Control issue](https://github.com/ranayeasin39-debug/ffm-video-render-/issues/3).
+3. Ask ChatGPT, Gemini, or Claude to post this exact comment:
+
+`/render-ai-reel`
+
+The workflow starts only when a newly created issue comment exactly matches that command and the commenter is a repository owner, member, or collaborator. Pull-request comments and comments from other users are ignored. The AI connection must act as an authorized repository collaborator; read-only connections cannot start a render.
+
+**Custom settings:** use **Actions → Render AI Reel → Run workflow** to select duration, badge, CTA, Gemini voice, TTS provider, and Whisper model. Alternatively, call the `repository_dispatch` endpoint below with a user-authorized GitHub token. The workflow is also reusable through `workflow_call`.
+
+
 
 ```http
 POST https://api.github.com/repos/ranayeasin39-debug/ffm-video-render-/dispatches
@@ -87,7 +99,7 @@ Content-Type: application/json
 }
 ```
 
-Use a fine-grained GitHub token restricted to this repository with **Contents: Read and write** permission for `repository_dispatch`. Keep the token in the AI service's secure connection/secret store; never paste it into prompts, source files, or chat messages. ChatGPT, Gemini, and Claude do not gain permission automatically: each needs an authorized GitHub connection or a secure action/tool configured to make this API request. The workflow itself does not store or expose the token.
+Use a fine-grained GitHub token restricted to this repository with **Contents: Read and write** permission for `repository_dispatch`. For the one-comment method, the connected GitHub app/user needs permission to create issue comments (typically **Issues: Read and write**). Keep tokens in the AI service's secure connection/secret store; never paste them into prompts, source files, or chat messages. ChatGPT, Gemini, and Claude do not gain permission automatically: each needs an authorized GitHub connection or secure action/tool. The workflow itself does not store or expose the token.
 
 The workflow uses the seven paragraphs in `assets/voiceover.txt`. Keep exactly seven paragraphs (one blank line between scenes) when editing the narration. Gemini requests are spaced by 21 seconds to reduce free-tier rate-limit errors. Edge fallback uses the `bn-BD-NabanitaNeural` voice by default; set `EDGE_TTS_VOICE` to another supported Edge voice if desired. Edge TTS is an unofficial client of Microsoft's online speech service, so availability and usage limits may change. Faster-whisper transcribes the selected voice; FFmpeg mixes narration with the existing sound bed and burns subtitles into the final 1080×1920 video.
 
