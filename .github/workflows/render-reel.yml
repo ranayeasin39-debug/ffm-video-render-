@@ -153,7 +153,7 @@ jobs:
               <video id="source" src="./base.mp4" playsinline preload="auto" data-has-audio="true" data-start="0" data-duration="{duration}" data-track-index="1"></video>
             </div>
           </body>
-          </html>\'''
+          </html>"""
           Path("hyperframes_reel/index.html").write_text(html, encoding="utf-8")
           PY
           cd hyperframes_reel
