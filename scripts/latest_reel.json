@@ -1,39 +1,100 @@
 {
   "badge": "AI AUTO VIDEO EDITOR",
-  "brand": "GEMINI • GITHUB PIPELINE",
+  "brand": "GEMINI • GITHUB",
   "language": "bn",
   "edge_voice": "bn-BD-PradeepNeural",
   "gemini_voice": "Puck",
-  "accent_color": "#00E5FF",
-  "cta_title": "পুরো অটো-এডিটিং ফাইল ও ওয়ার্কফ্লো পেতে",
-  "cta_button": "কমেন্টে লিখুন: FILE",
-  "cta_footer": "No Paid Editor • 100% Automated",
-  "voice_script": "ভিডিও শুট আর ভয়েসওভার নিজেই করেছেন, কিন্তু এডিটিংয়ের সময় পাচ্ছেন না? আর টেনশন নেই! আপনার র ভিডিও আর ম্যানুয়াল ভয়েসওভার শুধু Gemini-কে দিন। Gemini সরাসরি আপনার GitHub রেপোতে কমান্ড পাঠাবে—আর অটোমেটিক Whisper বসাবে বাংলা ক্যাপশন, HyperFrames ও GSAP যোগ করবে স্ন্যাপ কার্ড অ্যানিমেশন, আর FFmpeg সাউন্ড ইফেক্ট ও কালার গ্রেডিং করে দিয়ে দেবে একদম রেডি প্রো রিল! এই পুরো অটো-এডিটিং ফাইল পেতে এখনই কমেন্টে লিখুন FILE।",
+  "dark_bg": "#060606",
+  "bright_bg": "#FFE11A",
+  "accent_color": "#F93B00",
+  "dark_accent": "#FFE11A",
+  "show_captions": false,
+  "voice_script": "ভিডিও শুট আর ভয়েসওভার নিজেই করেছো, কিন্তু এডিটিংয়ের সময় পাচ্ছো না? আর টেনশন নেই! আগে এটা ফলো দিয়ে রিলসটা সেভ করে রাখো। মাত্র ৪টি স্টেপে Gemini আর GitHub তোমার র ভিডিও আর ম্যানুয়াল ভয়েসওভার এডিট করে দেবে। Gemini সরাসরি কমান্ড পাঠাবে, ঘণ্টার পর ঘণ্টা আর এডিট করতে হবে না! অটোমেটিক বসবে বাংলা ক্যাপশন, স্ন্যাপ UI কার্ড, আর BGM ও সাউন্ড ইফেক্ট। পুরো ফাইল পেতে কমেন্টে লিখো FILE। মনে রাখবা, ম্যানুয়াল এডিটে সময় নষ্ট করো না—AI দিয়ে স্মার্ট কাজ করো!",
   "scenes": [
     {
-      "keyword": "smartphone filming creator vertical",
-      "headline": "শুধু ভিডিও ও ভয়েস দিন!",
-      "sub": "বাকি পুরো প্রো-এডিট করবে AI"
+      "type": "hook",
+      "bg": "dark",
+      "weight": 1.2,
+      "top": "ভিডিও আর ভয়েস",
+      "hero": "নিজেই করেছো?",
+      "sticker": "এডিটের টেনশন শেষ!",
+      "sub": "সময় পাচ্ছো না?"
     },
     {
-      "keyword": "microphone voice recording desk",
-      "headline": "র ভিডিও + ম্যানুয়াল ভয়েস",
-      "sub": "Gemini-কে দিলেই কাজ শুরু"
+      "type": "stat",
+      "bg": "bright",
+      "weight": 0.9,
+      "top": "কোনো পেইড এডিটর ছাড়াই",
+      "accent_word": "পেইড এডিটর",
+      "hero": "১০০% অটো",
+      "sub": "প্রো-লেভেল রিল রেন্ডার",
+      "sticker": "একদম ফ্রি পাইপলাইন"
     },
     {
-      "keyword": "coding laptop dark neon",
-      "headline": "Gemini → GitHub Repo",
-      "sub": "অটো কমান্ডে ক্লাউড রেন্ডার চালু"
+      "type": "follow",
+      "bg": "bright",
+      "weight": 1.0,
+      "top": "আগে এটা করে রাখো",
+      "accent_word": "আগে এটা",
+      "button_before": "Follow",
+      "button_after": "✓ Following",
+      "save_label": "Reel Save"
     },
     {
-      "keyword": "video editing timeline screen",
-      "headline": "Whisper + HyperFrames",
-      "sub": "বাংলা ক্যাপশন • স্ন্যাপ কার্ড • SFX"
+      "type": "grid",
+      "bg": "bright",
+      "weight": 1.25,
+      "top": "মাত্র ৪টি স্টেপ",
+      "accent_word": "৪টি স্টেপ",
+      "hero": "পুরো পাইপলাইন",
+      "items": ["০১ VO", "০২ UI", "০৩ SFX", "০৪ MP4"],
+      "active_index": 3,
+      "sticker": "অটো রেন্ডার রেডি!"
     },
     {
-      "keyword": "social media reel creator phone",
-      "headline": "ফাইনাল 9:16 রিল রেডি!",
-      "sub": "FFmpeg কালার পলিশ • অটো এক্সপোর্ট"
+      "type": "player",
+      "bg": "dark",
+      "weight": 1.05,
+      "top": "র ভিডিও + ভয়েস",
+      "accent_word": "ভয়েস",
+      "sub": "Gemini → GitHub Auto Edit Pipeline",
+      "sticker": "ক্লাউড রেন্ডার চালু"
+    },
+    {
+      "type": "clock",
+      "bg": "bright",
+      "weight": 0.95,
+      "top": "ঘণ্টার পর ঘণ্টা",
+      "accent_word": "ঘণ্টার",
+      "sticker": "আর এডিট নয়",
+      "hero": "অটো এক্সপোর্ট!"
+    },
+    {
+      "type": "checklist",
+      "bg": "bright",
+      "weight": 1.25,
+      "top": "যা যা অটো হবে",
+      "accent_word": "অটো হবে",
+      "items": ["স্ন্যাপ UI কার্ড অ্যানিমেশন", "ক্লিয়ার বাংলা টাইপোগ্রাফি", "BGM + Click/Whoosh SFX"],
+      "sticker": "সব একসাথে রেডি"
+    },
+    {
+      "type": "comment",
+      "bg": "bright",
+      "weight": 1.15,
+      "top": "ফাইল পেতে কমেন্ট করো",
+      "accent_word": "কমেন্ট",
+      "keyword_text": "FILE",
+      "sticker": "Setup Link Send!"
+    },
+    {
+      "type": "warning",
+      "bg": "dark",
+      "weight": 1.0,
+      "top": "মনে রাখবা",
+      "hero": "ম্যানুয়াল এডিটে সময় নষ্ট!",
+      "sub": "AI দিয়ে স্মার্টভাবে কাজ করো",
+      "sticker": "COMMENT: FILE"
     }
   ]
 }
