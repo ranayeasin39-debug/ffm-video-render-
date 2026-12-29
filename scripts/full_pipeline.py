@@ -105,7 +105,6 @@ SVG_ICONS = {
     ),
 }
 
-# Bilingual (English + Bengali) keyword -> icon auto-detection rules (works for ANY topic!)
 ICON_RULES = [
     ("gemini", ["gemini", "জেমিনি"]),
     ("github", ["github", "গিটহাব", "repo", "রেপো"]),
@@ -131,13 +130,11 @@ ICON_RULES = [
 
 
 def detect_scene_icons(scene: dict) -> list[str]:
-    """Return 0-2 best matching SVG icon keys for ANY scene text (or explicit JSON icons)."""
     explicit = scene.get("icons")
     if isinstance(explicit, list) and explicit:
         return [k for k in explicit if k in SVG_ICONS][:2]
     if scene.get("icon") in SVG_ICONS:
         return [scene["icon"]]
-
     blob = " ".join([
         str(scene.get("top", "")),
         str(scene.get("hero", "")),
@@ -145,7 +142,6 @@ def detect_scene_icons(scene: dict) -> list[str]:
         str(scene.get("sticker", "")),
         " ".join(str(x) for x in scene.get("items", [])),
     ]).lower()
-
     found = []
     for key, kws in ICON_RULES:
         if any(kw in blob for kw in kws):
@@ -176,11 +172,9 @@ def build_logo_badges_html(icon_keys: list[str], idx: int, t0: float, tweens: li
 
 
 def build_mini_ui_widget(icon_keys: list[str], scene_type: str, idx: int, t0: float, dur: float, ac: str, tweens: list[str]) -> str:
-    """Auto-inject animated mini UI graphics (video editor timeline / mic waveform) when relevant."""
     if scene_type in ("player", "clock", "grid", "checklist", "comment", "follow"):
         return ""
     if "editor" in icon_keys:
-        # Animated Video Editor Timeline Widget
         wid = f"ed-{idx}"
         ph_id = f"ph-{idx}"
         tweens.append(f'tl.fromTo("#{wid}", {{scale:0.86,y:20,opacity:0}}, {{scale:1,y:0,opacity:1,duration:0.28,ease:"back.out(1.7)"}}, {round(t0 + 0.24, 2)});')
@@ -193,7 +187,6 @@ def build_mini_ui_widget(icon_keys: list[str], scene_type: str, idx: int, t0: fl
           <div class="ed-playhead" id="{ph_id}" style="background:{ac}"></div>
         </div>"""
     if "mic" in icon_keys:
-        # Pulsing Audio Waveform Widget
         wid = f"wv-{idx}"
         bars = []
         heights = [38, 72, 50, 92, 60, 84, 44, 96, 56, 78, 42, 68]
@@ -229,8 +222,9 @@ def load_config() -> dict:
         "accent_color": "#F93B00",
         "dark_accent": "#FFE11A",
         "show_captions": False,
+        "auto_scenes": True,
         "voice_script": text,
-        "scenes": [{"type": "hook", "bg": "dark", "top": os.environ.get("REEL_TITLE", "REEL"), "hero": text[:28], "sticker": ""}],
+        "scenes": [],
     }
 
 
@@ -337,6 +331,21 @@ def build_captions(cfg: dict, duration: float) -> list[dict]:
     return segs
 
 
+def download_and_normalize_clip(best_url: str, out_mp4: Path, agent: str) -> bool:
+    raw_dl = out_mp4.with_suffix(".raw.mp4")
+    dl_req = urllib.request.Request(best_url, headers={"User-Agent": agent})
+    with urllib.request.urlopen(dl_req, timeout=60) as r:
+        raw_dl.write_bytes(r.read())
+    run([
+        "ffmpeg", "-y", "-i", str(raw_dl),
+        "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=contrast=1.08:saturation=1.14:brightness=-0.03,fps=30",
+        "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
+        str(out_mp4),
+    ])
+    raw_dl.unlink(missing_ok=True)
+    return out_mp4.exists() and out_mp4.stat().st_size > 10000
+
+
 def fetch_pixabay_clip(keyword: str, out_mp4: Path) -> bool:
     api_key = os.environ.get("PIXABAY_API_KEY", "").strip()
     if not api_key or not keyword:
@@ -344,47 +353,126 @@ def fetch_pixabay_clip(keyword: str, out_mp4: Path) -> bool:
     q = urllib.parse.urlencode({"key": api_key, "q": keyword, "per_page": 5, "safesearch": "true"})
     url = f"https://pixabay.com/api/videos/?{q}"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "ffm-video-render/5.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "ffm-video-render/6.0"})
         with urllib.request.urlopen(req, timeout=30) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        best_url = None
         for h in data.get("hits", []):
             vids = h.get("videos", {})
             for tier in ("large", "medium", "small"):
                 u = vids.get(tier, {}).get("url")
                 if u:
-                    best_url = u
-                    break
-            if best_url:
-                break
-        if not best_url:
-            return False
-        raw_dl = out_mp4.with_suffix(".raw.mp4")
-        dl_req = urllib.request.Request(best_url, headers={"User-Agent": "ffm-video-render/5.0"})
-        with urllib.request.urlopen(dl_req, timeout=60) as r:
-            raw_dl.write_bytes(r.read())
-        run([
-            "ffmpeg", "-y", "-i", str(raw_dl),
-            "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=contrast=1.08:saturation=1.14:brightness=-0.03,fps=30",
-            "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
-            str(out_mp4),
-        ])
-        raw_dl.unlink(missing_ok=True)
-        return out_mp4.exists() and out_mp4.stat().st_size > 10000
+                    print(f"[STOCK] Pixabay hit for '{keyword}'")
+                    return download_and_normalize_clip(u, out_mp4, "ffm-video-render/6.0")
     except Exception as e:
-        print(f"[PIXABAY] Skipping clip for '{keyword}': {e}")
+        print(f"[PIXABAY] Failed for '{keyword}': {e}")
+    return False
+
+
+def fetch_coverr_clip(keyword: str, out_mp4: Path) -> bool:
+    api_key = os.environ.get("COVERR_API_KEY", "").strip()
+    if not api_key or not keyword:
         return False
+    q = urllib.parse.urlencode({"query": keyword, "page_size": 5})
+    url = f"https://api.coverr.co/videos?{q}"
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"Authorization": f"Bearer {api_key}", "User-Agent": "ffm-video-render/6.0"},
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        for h in data.get("hits", []) or data.get("videos", []):
+            urls = h.get("urls", {})
+            u = urls.get("mp4_download") or urls.get("mp4") or h.get("playback_url")
+            if u:
+                print(f"[STOCK] Coverr hit for '{keyword}'")
+                return download_and_normalize_clip(u, out_mp4, "ffm-video-render/6.0")
+    except Exception as e:
+        print(f"[COVERR] Failed for '{keyword}': {e}")
+    return False
+
+
+def fetch_stock_clip(keyword: str, out_mp4: Path) -> bool:
+    """ALWAYS preserves Pixabay + Coverr stock footage support for ANY topic."""
+    if fetch_pixabay_clip(keyword, out_mp4):
+        return True
+    if fetch_coverr_clip(keyword, out_mp4):
+        return True
+    return False
+
+
+def auto_direct_scenes(cfg: dict, total_dur: float) -> list[dict]:
+    """AI Auto-Director: converts ANY voice_script into fast-paced hybrid Kinetic UI + Pixabay/Coverr scenes."""
+    script = cfg["voice_script"].strip()
+    lang = cfg.get("language", "bn")
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    target_beats = max(6, min(14, int(round(total_dur / 3.0))))
+
+    if api_key:
+        valid_types = "hook, stat, follow, grid, player, clock, checklist, comment, warning, video"
+        valid_icons = ", ".join(SVG_ICONS.keys())
+        prompt = (
+            f"You are a viral vertical 9:16 Reel director. Break this voiceover script (language={lang}) "
+            f"into {target_beats} fast, dynamic visual beats that match the script meaning 1:1. "
+            f"Mix Kinetic UI motion cards AND at least 2-3 real stock video scenes (type='video', bg='video', with English keyword for Pixabay/Coverr!). "
+            f"Return ONLY a raw JSON array (no markdown fences). Each object supports: "
+            f"type ({valid_types}), bg ('dark'|'bright'|'video'), weight (0.7..1.4), "
+            f"top (short headline in {lang}), hero (big punch text), sub (short line), sticker (short pill), "
+            f"accent_word (exact word inside top to highlight), keyword (short English stock video query when bg='video'), "
+            f"items (array of 2-4 short strings for grid/checklist), active_index (int for grid), "
+            f"keyword_text (uppercase CTA word for comment scene), "
+            f"icons (array of 1-2 from: {valid_icons}).\n\n"
+            f"SCRIPT:\n{script}"
+        )
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.4},
+        }
+        try:
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            txt = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            txt = re.sub(r"^```json\s*|\s*```$", "", txt, flags=re.I)
+            scenes = json.loads(txt)
+            if isinstance(scenes, list) and len(scenes) >= 3:
+                print(f"[AUTO-DIRECTOR] Gemini planned {len(scenes)} hybrid UI + Stock Video beats!")
+                return scenes
+        except Exception as e:
+            print(f"[AUTO-DIRECTOR] Gemini planning fallback ({e})")
+
+    # Safe fallback: alternate kinetic UI + stock video scenes automatically from script sentences
+    parts = [p.strip() for p in re.split(r"[।.!?]+", script) if p.strip()] or [script]
+    cycle = ["hook", "video", "stat", "checklist", "video", "comment", "warning"]
+    out = []
+    for i, part in enumerate(parts):
+        st = cycle[i % len(cycle)]
+        bg = "video" if st == "video" else ("dark" if i % 2 == 0 else "bright")
+        out.append({
+            "type": st,
+            "bg": bg,
+            "weight": 1.0,
+            "top": part[:38],
+            "hero": cfg.get("badge", "WATCH THIS") if i == 0 else part[:24],
+            "sub": part[38:86].strip() if len(part) > 38 else "",
+            "keyword": cfg.get("default_keyword", "technology lifestyle city"),
+            "keyword_text": cfg.get("cta_keyword", "FILE"),
+            "sticker": cfg.get("cta_button", "COMMENT NOW") if i == len(parts) - 1 else "",
+        })
+    return out
 
 
 def schedule_scenes(cfg: dict, total_dur: float) -> list[dict]:
     raw_scenes = cfg.get("scenes") or []
-    if not raw_scenes:
-        raw_scenes = [{
-            "type": "hook", "bg": "dark",
-            "top": cfg.get("badge", "REEL"),
-            "hero": cfg.get("brand", "START NOW"),
-            "sticker": cfg.get("cta_button", 'COMMENT "FILE"'),
-        }]
+    if cfg.get("auto_scenes", False) or not raw_scenes:
+        raw_scenes = auto_direct_scenes(cfg, total_dur)
+
     weights = [max(0.6, float(sc.get("weight", 1.0))) for sc in raw_scenes]
     tw = sum(weights)
     cursor = 0.0
@@ -398,9 +486,11 @@ def schedule_scenes(cfg: dict, total_dur: float) -> list[dict]:
         s["type"] = s.get("type", "hook").lower()
         s["bg"] = s.get("bg", "dark" if i % 2 == 0 else "bright").lower()
         s["vid_src"] = ""
+        # ALWAYS try Pixabay + Coverr when bg == "video" or type == "video"
         if s["bg"] == "video" or s["type"] == "video":
             clip_p = CLIPS_DIR / f"scene_{i}.mp4"
-            if fetch_pixabay_clip(s.get("keyword", ""), clip_p):
+            kw = s.get("keyword") or cfg.get("default_keyword", "technology city")
+            if fetch_stock_clip(kw, clip_p):
                 dest = WORK_DIR / f"scene_{i}.mp4"
                 shutil.copy2(clip_p, dest)
                 s["vid_src"] = f"./scene_{i}.mp4"
@@ -915,7 +1005,7 @@ def render_with_hyperframes() -> bool:
 
 def main():
     cfg = load_config()
-    print(f"[PIPELINE] Kinetic Engine v5 (Auto SVG Logos + Mini-UI) | Badge: {cfg.get('badge')} | Scenes: {len(cfg.get('scenes', []))}")
+    print(f"[PIPELINE] Kinetic Engine v6 (AI Auto-Director + Pixabay & Coverr + SVG Logos) | Badge: {cfg.get('badge')}")
     vo_wav = build_voiceover(cfg)
     total_dur = round(get_duration(vo_wav) + 0.5, 2)
     print(f"[PIPELINE] Voiceover ready: {total_dur:.2f}s")
@@ -925,7 +1015,7 @@ def main():
     build_hyperframes_html(cfg, scenes, captions, total_dur)
     if not render_with_hyperframes():
         raise RuntimeError("HyperFrames render failed — check browser/node logs.")
-    print(f"[DONE] Kinetic UI Reel v5 rendered -> {OUT_MP4}")
+    print(f"[DONE] Kinetic UI + Stock Video Reel v6 rendered -> {OUT_MP4}")
 
 
 if __name__ == "__main__":
