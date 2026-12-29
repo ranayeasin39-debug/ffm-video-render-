@@ -188,7 +188,7 @@ def main():
     F_CARD = load_font(FONT_EN_BOLD, 42)
     F_MONO_LG = load_font(FONT_MONO, 29)
     F_MONO_SM = load_font(FONT_MONO, 25)
-    F_BN_CAP = load_font(FONT_BN_BOLD or FONT_EN_BOLD, 42)
+    F_BN_CAP = load_font(FONT_BN_BOLD or FONT_EN_BOLD, 32)
     F_CTA = load_font(FONT_BN_BOLD or FONT_EN_BOLD, 64)
 
     CYAN = (0, 229, 255)
