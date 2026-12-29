@@ -6,21 +6,37 @@ on:
       duration_seconds:
         description: "Video duration in seconds"
         required: true
-        default: "39"
+        default: "55"
         type: string
       badge_text:
         description: "Top badge text"
         required: true
-        default: "FREE GITHUB + GEMINI REEL"
+        default: "GITHUB + GEMINI AI REEL"
         type: string
       cta_text:
         description: "Call to action"
         required: true
         default: 'COMMENT "REPO"'
         type: string
+      gemini_voice:
+        description: "Gemini female voice name"
+        required: true
+        default: "Achernar"
+        type: string
+      whisper_model:
+        description: "Whisper model (tiny, base, small)"
+        required: true
+        default: "base"
+        type: choice
+        options:
+          - tiny
+          - base
+          - small
   push:
     paths:
       - "scripts/render_reel_ci.py"
+      - "scripts/gemini_voice_subtitle.py"
+      - "assets/voiceover.txt"
       - ".github/workflows/render-reel.yml"
 
 permissions:
@@ -33,7 +49,7 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -42,9 +58,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: "pip"
 
-      - name: Install FFmpeg and Bengali fonts
+      - name: Install FFmpeg and fonts
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core
@@ -52,22 +67,36 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install numpy pillow scipy
+          python -m pip install numpy pillow scipy faster-whisper
 
-      - name: Render vertical reel
+      - name: Render animated base video
         env:
-          DURATION_SECONDS: ${{ inputs.duration_seconds || '39' }}
-          BADGE_TEXT: ${{ inputs.badge_text || 'FREE GITHUB + GEMINI REEL' }}
+          DURATION_SECONDS: ${{ inputs.duration_seconds || '55' }}
+          BADGE_TEXT: ${{ inputs.badge_text || 'GITHUB + GEMINI AI REEL' }}
           CTA_TEXT: ${{ inputs.cta_text || 'COMMENT "REPO"' }}
         run: |
           python scripts/render_reel_ci.py
           test -s output/free_github_gemini_reel.mp4
-          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/free_github_gemini_reel.mp4
 
-      - name: Upload rendered MP4
+      - name: Generate Gemini female voiceover, Whisper subtitles and final MP4
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TTS_MODEL: gemini-3.8-flash-tts
+          GEMINI_TTS_VOICE: ${{ inputs.gemini_voice || 'Achernar' }}
+          WHISPER_MODEL: ${{ inputs.whisper_model || 'base' }}
+          WHISPER_LANGUAGE: bn
+        run: |
+          python scripts/gemini_voice_subtitle.py
+          test -s output/ai_reel_final.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/ai_reel_final.mp4
+
+      - name: Upload final MP4 and source assets
         uses: actions/upload-artifact@v4
         with:
-          name: ai-reel-mp4
-          path: output/free_github_gemini_reel.mp4
+          name: ai-reel-final
+          path: |
+            output/ai_reel_final.mp4
+            output/voiceover.wav
+            output/captions.srt
           if-no-files-found: error
           retention-days: 7
