@@ -21,6 +21,193 @@ for d in (OUT_DIR, WORK_DIR, CLIPS_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
 
+# Crisp inline SVG Brand & Universal Concept Logo Library (zero external dependencies)
+SVG_ICONS = {
+    "gemini": (
+        "Gemini", "#4285F4",
+        '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5C12.8 7.5 16.5 11.2 22.5 12C16.5 12.8 12.8 16.5 12 22.5C11.2 16.5 7.5 12.8 1.5 12C7.5 11.2 11.2 7.5 12 1.5Z"/></svg>'
+    ),
+    "github": (
+        "GitHub", "#111827",
+        '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.73.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>'
+    ),
+    "video": (
+        "Video", "#F93B00",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3.5v11L16 14"/></svg>'
+    ),
+    "editor": (
+        "Editor", "#7C3AED",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 4l2 6M14 4l2 6"/></svg>'
+    ),
+    "mic": (
+        "Voice", "#EF4444",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>'
+    ),
+    "caption": (
+        "Captions", "#0EA5E9",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3"/></svg>'
+    ),
+    "music": (
+        "Audio", "#10B981",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
+    ),
+    "whatsapp": (
+        "WhatsApp", "#16A34A",
+        '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Zm4.4-5.9c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.2-.6.8-.8 1-.1.2-.3.2-.5.1-1.2-.6-2.1-1.2-2.9-2.5-.2-.4.2-.3.6-1.1.1-.2 0-.3 0-.4s-.6-1.4-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.6 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.2.7 3 .6.5-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2-.1-.1-.2-.2-.4-.3Z"/></svg>'
+    ),
+    "telegram": (
+        "Telegram", "#0284C7",
+        '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3a1 1 0 0 0-1.1-.2L2.9 11.2a1 1 0 0 0 .1 1.9l4.4 1.4 1.7 5.3a1 1 0 0 0 1.6.4l2.4-2.2 4.6 3.4a1 1 0 0 0 1.6-.6l3-15.4a1 1 0 0 0-.4-1.1ZM9.8 14.3l8.1-6.7-6.4 8.2-.4 2.4-1.3-3.9Z"/></svg>'
+    ),
+    "instagram": (
+        "Instagram", "#E1306C",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>'
+    ),
+    "youtube": (
+        "YouTube", "#DC2626",
+        '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23 7.3a3 3 0 0 0-2.1-2.1C19 4.7 12 4.7 12 4.7s-7 0-8.9.5A3 3 0 0 0 1 7.3 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.7 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 23.5 12a31 31 0 0 0-.5-4.7ZM9.7 15.2V8.8l5.8 3.2-5.8 3.2Z"/></svg>'
+    ),
+    "cloud": (
+        "Cloud", "#0EA5E9",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H7a5 5 0 0 1-.5-9.97A6.5 6.5 0 0 1 19 10a4 4 0 0 1-1.5 9Z"/></svg>'
+    ),
+    "code": (
+        "Code", "#6366F1",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg>'
+    ),
+    "money": (
+        "Money", "#16A34A",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>'
+    ),
+    "chart": (
+        "Growth", "#16A34A",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M7 16v-4M12 16V8M17 16v-7"/></svg>'
+    ),
+    "plane": (
+        "Travel", "#0284C7",
+        '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5Z"/></svg>'
+    ),
+    "location": (
+        "Location", "#E11D48",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>'
+    ),
+    "bolt": (
+        "Auto", "#F59E0B",
+        '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg>'
+    ),
+    "shield": (
+        "Safe", "#0D9488",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>'
+    ),
+    "rocket": (
+        "Launch", "#F93B00",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09Z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z"/></svg>'
+    ),
+}
+
+# Bilingual (English + Bengali) keyword -> icon auto-detection rules (works for ANY topic!)
+ICON_RULES = [
+    ("gemini", ["gemini", "জেমিনি"]),
+    ("github", ["github", "গিটহাব", "repo", "রেপো"]),
+    ("whatsapp", ["whatsapp", "হোয়াটসঅ্যাপ", "হোয়াটসঅ্যাপ"]),
+    ("telegram", ["telegram", "টেলিগ্রাম"]),
+    ("instagram", ["instagram", "ইনস্টাগ্রাম"]),
+    ("youtube", ["youtube", "ইউটিউব"]),
+    ("editor", ["editor", "এডিটর", "edit", "এডিট", "timeline", "ffmpeg", "hyperframes", "রেন্ডার", "render"]),
+    ("video", ["video", "ভিডিও", "reel", "রিল", "রিলস", "mp4", "clip", "শুট"]),
+    ("mic", ["voice", "ভয়েস", "ভয়েস", "mic", "মাইক", "tts", "audio", "অডিও", "ভয়েসওভার", "ভয়েসওভার"]),
+    ("caption", ["caption", "ক্যাপশন", "subtitle", "সাবটাইটেল", "whisper"]),
+    ("music", ["bgm", "sfx", "sound", "সাউন্ড", "music", "মিউজিক"]),
+    ("plane", ["flight", "ফ্লাইট", "airport", "tour", "ট্যুর", "travel", "europe", "ইউরোপ", "paris", "italy", "swiss", "dubai", "bali", "thailand"]),
+    ("location", ["hotel", "হোটেল", "city", "সিটি", "trip", "দেশ", "place", "map"]),
+    ("money", ["টাকা", "৳", "income", "ইনকাম", "price", "budget", "বাজেট", "emi", "পেইড", "ফ্রি", "free", "cost", "খরচ"]),
+    ("chart", ["growth", "গ্রোথ", "profit", "views", "ভিউ", "reach", "stat", "আয়", "আয়"]),
+    ("cloud", ["cloud", "ক্লাউড", "auto", "অটো", "pipeline", "পাইপলাইন"]),
+    ("code", ["code", "কোড", "json", "script", "স্ক্রিপ্ট", "python"]),
+    ("shield", ["safe", "insurance", "hidden", "হিডেন", "টেনশন", "trust", "guarantee"]),
+    ("bolt", ["fast", "দ্রুত", "মিনিটে", "smart", "স্মার্ট", "instant"]),
+    ("rocket", ["start", "শুরু", "launch", "grow"]),
+]
+
+
+def detect_scene_icons(scene: dict) -> list[str]:
+    """Return 0-2 best matching SVG icon keys for ANY scene text (or explicit JSON icons)."""
+    explicit = scene.get("icons")
+    if isinstance(explicit, list) and explicit:
+        return [k for k in explicit if k in SVG_ICONS][:2]
+    if scene.get("icon") in SVG_ICONS:
+        return [scene["icon"]]
+
+    blob = " ".join([
+        str(scene.get("top", "")),
+        str(scene.get("hero", "")),
+        str(scene.get("sub", "")),
+        str(scene.get("sticker", "")),
+        " ".join(str(x) for x in scene.get("items", [])),
+    ]).lower()
+
+    found = []
+    for key, kws in ICON_RULES:
+        if any(kw in blob for kw in kws):
+            if key not in found:
+                found.append(key)
+        if len(found) >= 2:
+            break
+    return found
+
+
+def build_logo_badges_html(icon_keys: list[str], idx: int, t0: float, tweens: list[str]) -> str:
+    if not icon_keys:
+        return ""
+    chips = []
+    for k_i, key in enumerate(icon_keys):
+        label, color, svg = SVG_ICONS[key]
+        cid = f"lg-{idx}-{k_i}"
+        chips.append(
+            f'<div class="logo-chip" id="{cid}">'
+            f'<span class="logo-ico" style="background:{color}">{svg}</span>'
+            f'<span class="logo-name">{html.escape(label)}</span>'
+            f'</div>'
+        )
+        tweens.append(
+            f'tl.fromTo("#{cid}", {{scale:0.6,y:-18,opacity:0}}, {{scale:1,y:0,opacity:1,duration:0.26,ease:"back.out(2.0)"}}, {round(t0 + 0.05 + k_i * 0.11, 2)});'
+        )
+    return f'<div class="logo-row">{"".join(chips)}</div>'
+
+
+def build_mini_ui_widget(icon_keys: list[str], scene_type: str, idx: int, t0: float, dur: float, ac: str, tweens: list[str]) -> str:
+    """Auto-inject animated mini UI graphics (video editor timeline / mic waveform) when relevant."""
+    if scene_type in ("player", "clock", "grid", "checklist", "comment", "follow"):
+        return ""
+    if "editor" in icon_keys:
+        # Animated Video Editor Timeline Widget
+        wid = f"ed-{idx}"
+        ph_id = f"ph-{idx}"
+        tweens.append(f'tl.fromTo("#{wid}", {{scale:0.86,y:20,opacity:0}}, {{scale:1,y:0,opacity:1,duration:0.28,ease:"back.out(1.7)"}}, {round(t0 + 0.24, 2)});')
+        tweens.append(f'tl.fromTo("#{ph_id}", {{left:"6%"}}, {{left:"92%",duration:{max(0.8, dur - 0.35):.2f},ease:"none"}}, {round(t0 + 0.28, 2)});')
+        return f"""
+        <div class="mini-editor" id="{wid}">
+          <div class="ed-track"><span class="ed-blk b1"></span><span class="ed-blk b2"></span><span class="ed-blk b3"></span></div>
+          <div class="ed-track"><span class="ed-blk b4"></span><span class="ed-blk b5"></span></div>
+          <div class="ed-track"><span class="ed-blk b6"></span></div>
+          <div class="ed-playhead" id="{ph_id}" style="background:{ac}"></div>
+        </div>"""
+    if "mic" in icon_keys:
+        # Pulsing Audio Waveform Widget
+        wid = f"wv-{idx}"
+        bars = []
+        heights = [38, 72, 50, 92, 60, 84, 44, 96, 56, 78, 42, 68]
+        for bi, h in enumerate(heights):
+            bid = f"wb-{idx}-{bi}"
+            bars.append(f'<span class="wv-bar" id="{bid}" style="height:{h}%;background:{ac}"></span>')
+            tweens.append(
+                f'tl.fromTo("#{bid}", {{scaleY:0.25}}, {{scaleY:1.05,duration:{0.22 + (bi % 4) * 0.06:.2f},yoyo:true,repeat:7,ease:"sine.inOut"}}, {round(t0 + bi * 0.03, 2)});'
+            )
+        tweens.append(f'tl.fromTo("#{wid}", {{scale:0.86,opacity:0}}, {{scale:1,opacity:1,duration:0.24,ease:"back.out(1.8)"}}, {round(t0 + 0.22, 2)});')
+        return f'<div class="mini-wave" id="{wid}">{"".join(bars)}</div>'
+    return ""
+
+
 def run(cmd, cwd=None, check=True):
     print(f"[CMD] {' '.join(map(str, cmd))}")
     return subprocess.run(cmd, cwd=cwd, check=check)
@@ -157,7 +344,7 @@ def fetch_pixabay_clip(keyword: str, out_mp4: Path) -> bool:
     q = urllib.parse.urlencode({"key": api_key, "q": keyword, "per_page": 5, "safesearch": "true"})
     url = f"https://pixabay.com/api/videos/?{q}"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "ffm-video-render/4.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "ffm-video-render/5.0"})
         with urllib.request.urlopen(req, timeout=30) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         best_url = None
@@ -173,7 +360,7 @@ def fetch_pixabay_clip(keyword: str, out_mp4: Path) -> bool:
         if not best_url:
             return False
         raw_dl = out_mp4.with_suffix(".raw.mp4")
-        dl_req = urllib.request.Request(best_url, headers={"User-Agent": "ffm-video-render/4.0"})
+        dl_req = urllib.request.Request(best_url, headers={"User-Agent": "ffm-video-render/5.0"})
         with urllib.request.urlopen(dl_req, timeout=60) as r:
             raw_dl.write_bytes(r.read())
         run([
@@ -225,7 +412,6 @@ def schedule_scenes(cfg: dict, total_dur: float) -> list[dict]:
 
 
 def mix_audio(vo_wav: Path, scenes: list[dict], total_dur: float) -> Path:
-    """Crisp reference-style audio: rhythmic upbeat synth BGM + impact + whoosh + click + pop + chime SFX (normalize=0)."""
     bgm_wav = OUT_DIR / "bgm_track.wav"
     impact_wav = OUT_DIR / "impact.wav"
     whoosh_wav = OUT_DIR / "whoosh.wav"
@@ -234,7 +420,6 @@ def mix_audio(vo_wav: Path, scenes: list[dict], total_dur: float) -> Path:
     chime_wav = OUT_DIR / "chime.wav"
     mixed = WORK_DIR / "mixed_audio.m4a"
 
-    # Subtle energetic tech bed (~120 BPM)
     bgm_expr = (
         "(0.12*sin(2*PI*110*t)*(0.5+0.5*max(0,sin(2*PI*2.0*t))))"
         "+(0.06*sin(2*PI*220*t)+0.05*sin(2*PI*261.63*t)+0.045*sin(2*PI*329.63*t))"
@@ -246,7 +431,6 @@ def mix_audio(vo_wav: Path, scenes: list[dict], total_dur: float) -> Path:
         "-af", f"lowpass=f=1900,aecho=0.8:0.86:110:0.18,afade=t=in:st=0:d=0.45,afade=t=out:st={max(0.4, total_dur - 1.3):.2f}:d=1.3,volume=0.52",
         "-ac", "2", str(bgm_wav),
     ])
-
     run([
         "ffmpeg", "-y", "-f", "lavfi",
         "-i", "aevalsrc='0.78*sin(2*PI*(118*exp(-4.8*t)+38)*t)*exp(-5.0*t)':s=48000:d=0.52",
@@ -362,6 +546,10 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
         sticker = s.get("sticker", "")
         acc_w = s.get("accent_word", "")
 
+        icon_keys = detect_scene_icons(s)
+        logos_html = build_logo_badges_html(icon_keys, i, t0, tweens)
+        mini_ui_html = build_mini_ui_widget(icon_keys, st, i, t0, dur, ac, tweens)
+
         bg_layer = (
             f'<video id="vid-{i}" class="bg-vid" src="{s["vid_src"]}" muted playsinline preload="auto" loop></video><div class="vid-shade"></div>'
             if s["vid_src"] else f'<div class="orb orb-a"></div><div class="orb orb-b"></div>'
@@ -369,7 +557,6 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
         if s["vid_src"]:
             tweens.append(f'tl.fromTo("#vid-{i}", {{scale:1.0}}, {{scale:1.09, duration:{dur:.2f}, ease:"none"}}, {t0});')
 
-        # Circle iris wipe transition when background polarity changes
         if i > 0 and s["bg"] != scenes[i - 1]["bg"] and not s["vid_src"]:
             tweens.append(f'tl.fromTo("#scene-{i}", {{clipPath:"circle(0% at 50% 50%)"}}, {{clipPath:"circle(150% at 50% 50%)", duration:0.38, ease:"power3.out"}}, {t0});')
 
@@ -377,8 +564,10 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
         if st == "hook":
             inner = f"""
             <div class="stage">
+              {logos_html}
               {f'<div class="k-top" id="kt-{i}" style="color:{fg}">{render_accent_text(top, acc_w, ac)}</div>' if top else ''}
               {f'<div class="k-hero" id="kh-{i}" style="color:{ac}">{html.escape(hero)}</div>' if hero else ''}
+              {mini_ui_html}
               {f'<div class="k-sticker" id="ks-{i}" style="background:{ac};color:{"#090909" if is_dark else "#FFFFFF"}">{html.escape(sticker)}</div>' if sticker else ''}
               {f'<div class="k-sub" id="kb-{i}" style="color:{fg_muted}">{html.escape(sub)}</div>' if sub else ''}
             </div>"""
@@ -392,11 +581,13 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
         elif st == "stat":
             inner = f"""
             <div class="stage">
+              {logos_html}
               {f'<div class="k-top" id="kt-{i}" style="color:{fg}">{render_accent_text(top, acc_w, ac)}</div>' if top else ''}
               <div class="ui-stat-card" id="sc-{i}">
                 <div class="stat-val" style="color:{ac}">{html.escape(hero)}</div>
                 {f'<div class="stat-sub">{html.escape(sub)}</div>' if sub else ''}
               </div>
+              {mini_ui_html}
               {f'<div class="pill-cta" id="sp-{i}" style="background:{ac};color:{"#0A0A0A" if is_dark else "#FFFFFF"}">{html.escape(sticker)}</div>' if sticker else ''}
             </div>"""
             tweens.extend([
@@ -411,6 +602,7 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
             sv = s.get("save_label", "Reel Save")
             inner = f"""
             <div class="stage">
+              {logos_html}
               {f'<div class="k-top" id="kt-{i}" style="color:{fg}">{render_accent_text(top, acc_w, ac)}</div>' if top else ''}
               <div class="follow-wrap">
                 <div class="ui-btn-follow" id="fb1-{i}" style="background:{ac}">+ {html.escape(b1)}</div>
@@ -440,6 +632,7 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
                 )
             inner = f"""
             <div class="stage">
+              {logos_html}
               {f'<div class="k-top" id="kt-{i}" style="color:{fg}">{render_accent_text(top, acc_w, ac)}</div>' if top else ''}
               {f'<div class="k-mid" id="km-{i}" style="color:{ac}">{html.escape(hero)}</div>' if hero else ''}
               <div class="tile-grid">{tiles_html}</div>
@@ -455,6 +648,7 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
         elif st == "player":
             inner = f"""
             <div class="stage">
+              {logos_html}
               {f'<div class="k-top" id="kt-{i}" style="color:{fg}">{render_accent_text(top, acc_w, ac)}</div>' if top else ''}
               <div class="ui-player" id="pl-{i}">
                 <div class="player-screen">
@@ -476,6 +670,7 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
         elif st == "clock":
             inner = f"""
             <div class="stage">
+              {logos_html}
               {f'<div class="k-top" id="kt-{i}" style="color:{fg}">{render_accent_text(top, acc_w, ac)}</div>' if top else ''}
               <div class="clock-face" id="cf-{i}">
                 <div class="clock-hand" id="ch-{i}" style="background:{ac}"></div>
@@ -497,12 +692,19 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
             items = s.get("items", ["Item 1", "Item 2", "Item 3"])
             rows_html = ""
             for ci, item in enumerate(items[:4]):
-                rows_html += f'<div class="check-row" id="cr-{i}-{ci}"><span class="check-ico" style="background:{ac}">✓</span><span class="check-txt">{html.escape(item)}</span><span class="check-end">✔</span></div>'
+                row_icons = detect_scene_icons({"top": item})
+                if row_icons:
+                    _, rc, rsvg = SVG_ICONS[row_icons[0]]
+                    ico_html = f'<span class="check-ico" style="background:{rc}">{rsvg}</span>'
+                else:
+                    ico_html = f'<span class="check-ico" style="background:{ac}">✓</span>'
+                rows_html += f'<div class="check-row" id="cr-{i}-{ci}">{ico_html}<span class="check-txt">{html.escape(item)}</span><span class="check-end">✔</span></div>'
                 tweens.append(
                     f'tl.fromTo("#cr-{i}-{ci}", {{x:-42,opacity:0}}, {{x:0,opacity:1,duration:0.26,ease:"back.out(1.6)"}}, {round(t0+0.18+ci*0.26,2)});'
                 )
             inner = f"""
             <div class="stage">
+              {logos_html}
               {f'<div class="k-top" id="kt-{i}" style="color:{fg}">{render_accent_text(top, acc_w, ac)}</div>' if top else ''}
               <div class="check-stack">{rows_html}</div>
               {f'<div class="pill-cta" id="sp-{i}" style="background:{ac};color:{"#0A0A0A" if is_dark else "#FFFFFF"}">{html.escape(sticker)}</div>' if sticker else ''}
@@ -517,12 +719,13 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
             letters = "".join(f'<span class="ty-ch" id="ty-{i}-{k}">{html.escape(ch)}</span>' for k, ch in enumerate(kw))
             inner = f"""
             <div class="stage">
+              {logos_html}
               {f'<div class="k-top" id="kt-{i}" style="color:{fg}">{render_accent_text(top, acc_w, ac)}</div>' if top else ''}
               <div class="comment-box" id="cbx-{i}">
                 <div class="comment-input">{letters}<span class="cursor" style="background:{ac}"></span></div>
                 <div class="send-btn" id="sbx-{i}" style="background:{ac}">➤</div>
               </div>
-              {f'<div class="added-pill" id="ap-{i}">✓ {html.escape(sticker or "DM Sent!")}</div>'}
+              {f'<div class="added-pill" id="ap-{i}">✓ {html.escape(sticker or "Link Sent!")}</div>'}
             </div>"""
             tweens.extend([
                 f'tl.fromTo("#kt-{i}", {{y:-22,opacity:0}}, {{y:0,opacity:1,duration:0.24}}, {t0});' if top else '',
@@ -538,11 +741,13 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
         elif st == "warning":
             inner = f"""
             <div class="stage">
+              {logos_html}
               {f'<div class="k-top" id="kt-{i}" style="color:{fg}">{render_accent_text(top, acc_w, ac)}</div>' if top else ''}
               <div class="warn-card" id="wc-{i}" style="background:{ac};color:{"#090909" if is_dark else "#FFFFFF"}">
                 <div class="warn-icon">⚠</div>
                 <div class="warn-text">{html.escape(hero)}</div>
               </div>
+              {mini_ui_html}
               {f'<div class="k-sub" id="kb-{i}" style="color:{fg_muted}">{html.escape(sub)}</div>' if sub else ''}
               {f'<div class="pill-cta" id="sp-{i}" style="background:#F93B00;color:#FFFFFF">{html.escape(sticker)}</div>' if sticker else ''}
             </div>"""
@@ -553,12 +758,14 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
                 f'tl.fromTo("#sp-{i}", {{scale:0.78,opacity:0}}, {{scale:1,opacity:1,duration:0.26,ease:"back.out(1.8)"}}, {round(t0+0.38,2)});' if sticker else '',
             ])
 
-        else:  # video / default
+        else:
             inner = f"""
             <div class="stage">
+              {logos_html}
               <div class="video-card" id="vc-{i}" style="border-color:{ac}">
                 {f'<div class="badge-pill" style="background:{ac};color:{"#090909" if is_dark else "#FFFFFF"}">{html.escape(top)}</div>' if top else ''}
                 <div class="k-hero-vid" style="color:#FFFFFF">{html.escape(hero)}</div>
+                {mini_ui_html}
                 {f'<div class="k-sub" style="color:#E5E7EB">{html.escape(sub)}</div>' if sub else ''}
               </div>
             </div>"""
@@ -603,17 +810,34 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
     .prog-top {{ position: absolute; top: 0; left: 0; right: 0; height: 14px; background: rgba(0,0,0,0.16); z-index: 99; }}
     .prog-fill {{ width: 0%; height: 100%; background: {accent}; }}
     .brand-tag {{ position: absolute; top: 68px; left: 50%; transform: translateX(-50%); padding: 10px 28px; border-radius: 999px; background: rgba(10,10,10,0.82); color: #FFFFFF; font-size: 24px; font-weight: 800; letter-spacing: 2px; z-index: 98; white-space: nowrap; }}
-    .stage {{ position: relative; z-index: 4; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 130px 68px 170px 68px; text-align: center; gap: 38px; }}
+    .stage {{ position: relative; z-index: 4; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 130px 68px 160px 68px; text-align: center; gap: 34px; }}
+    .logo-row {{ display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; align-items: center; }}
+    .logo-chip {{ display: flex; align-items: center; gap: 14px; background: #FFFFFF; color: #0A0A0A; padding: 12px 26px 12px 14px; border-radius: 999px; box-shadow: 0 14px 36px rgba(0,0,0,0.22); }}
+    .logo-ico {{ width: 52px; height: 52px; border-radius: 50%; color: #FFFFFF; display: flex; align-items: center; justify-content: center; padding: 10px; }}
+    .logo-ico svg {{ width: 100%; height: 100%; }}
+    .logo-name {{ font-size: 30px; font-weight: 900; letter-spacing: 0.4px; }}
+    .mini-editor {{ position: relative; width: 760px; background: rgba(15,23,42,0.94); border: 2px solid rgba(255,255,255,0.20); border-radius: 24px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 22px 54px rgba(0,0,0,0.36); overflow: hidden; }}
+    .ed-track {{ display: flex; gap: 12px; height: 34px; width: 100%; }}
+    .ed-blk {{ border-radius: 10px; height: 100%; }}
+    .b1 {{ width: 32%; background: #3B82F6; }}
+    .b2 {{ width: 42%; background: #06B6D4; }}
+    .b3 {{ width: 22%; background: #8B5CF6; }}
+    .b4 {{ width: 54%; background: #F59E0B; }}
+    .b5 {{ width: 42%; background: #F93B00; }}
+    .b6 {{ width: 88%; background: #10B981; }}
+    .ed-playhead {{ position: absolute; top: 8px; bottom: 8px; width: 6px; border-radius: 99px; box-shadow: 0 0 16px rgba(255,255,255,0.85); }}
+    .mini-wave {{ width: 620px; height: 112px; background: rgba(15,23,42,0.90); border: 2px solid rgba(255,255,255,0.18); border-radius: 26px; padding: 18px 34px; display: flex; align-items: center; justify-content: space-between; gap: 14px; box-shadow: 0 20px 48px rgba(0,0,0,0.34); }}
+    .wv-bar {{ flex: 1; border-radius: 99px; transform-origin: center center; }}
     .k-top {{ font-size: 72px; font-weight: 900; line-height: 1.24; letter-spacing: -0.5px; max-width: 940px; }}
     .k-mid {{ font-size: 62px; font-weight: 900; line-height: 1.2; }}
-    .k-hero {{ font-size: 118px; font-weight: 900; line-height: 1.08; text-shadow: 0 12px 30px rgba(0,0,0,0.22); }}
-    .k-hero-dark {{ font-size: 86px; font-weight: 900; line-height: 1.15; }}
+    .k-hero {{ font-size: 114px; font-weight: 900; line-height: 1.08; text-shadow: 0 12px 30px rgba(0,0,0,0.22); }}
+    .k-hero-dark {{ font-size: 84px; font-weight: 900; line-height: 1.15; }}
     .k-hero-vid {{ font-size: 76px; font-weight: 900; line-height: 1.2; }}
-    .k-sticker {{ display: inline-block; font-size: 58px; font-weight: 900; padding: 20px 46px; border-radius: 26px; box-shadow: 0 22px 48px rgba(0,0,0,0.28); }}
+    .k-sticker {{ display: inline-block; font-size: 56px; font-weight: 900; padding: 20px 46px; border-radius: 26px; box-shadow: 0 22px 48px rgba(0,0,0,0.28); }}
     .k-sub {{ font-size: 46px; font-weight: 700; line-height: 1.32; max-width: 880px; }}
     .pill-cta {{ display: inline-block; font-size: 44px; font-weight: 900; padding: 22px 52px; border-radius: 999px; box-shadow: 0 18px 42px rgba(0,0,0,0.24); }}
-    .ui-stat-card {{ width: 100%; max-width: 860px; background: #FFFFFF; border-radius: 44px; padding: 66px 46px; box-shadow: 0 30px 70px rgba(0,0,0,0.18); }}
-    .stat-val {{ font-size: 108px; font-weight: 900; line-height: 1.1; margin-bottom: 18px; }}
+    .ui-stat-card {{ width: 100%; max-width: 860px; background: #FFFFFF; border-radius: 44px; padding: 60px 46px; box-shadow: 0 30px 70px rgba(0,0,0,0.18); }}
+    .stat-val {{ font-size: 104px; font-weight: 900; line-height: 1.1; margin-bottom: 18px; }}
     .stat-sub {{ font-size: 44px; font-weight: 800; color: #0A0A0A; }}
     .follow-wrap {{ position: relative; width: 620px; height: 150px; display: flex; align-items: center; justify-content: center; }}
     .ui-btn-follow, .ui-btn-following {{ position: absolute; color: #FFFFFF; font-size: 58px; font-weight: 900; padding: 28px 66px; border-radius: 999px; box-shadow: 0 20px 48px rgba(249,59,0,0.38); white-space: nowrap; }}
@@ -623,18 +847,19 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
     .tile-dot {{ width: 66px; height: 66px; border-radius: 18px; color: #FFFFFF; font-size: 34px; font-weight: 900; display: flex; align-items: center; justify-content: center; }}
     .tile-lbl {{ font-size: 44px; font-weight: 900; }}
     .ui-player {{ width: 100%; max-width: 900px; background: #FFFFFF; border-radius: 38px; padding: 24px; box-shadow: 0 26px 64px rgba(0,0,0,0.34); }}
-    .player-screen {{ width: 100%; height: 420px; background: #0B0B0B; border-radius: 26px; display: flex; align-items: center; justify-content: center; }}
+    .player-screen {{ width: 100%; height: 390px; background: #0B0B0B; border-radius: 26px; display: flex; align-items: center; justify-content: center; }}
     .play-btn {{ width: 130px; height: 130px; border-radius: 34px; color: #FFFFFF; font-size: 56px; display: flex; align-items: center; justify-content: center; padding-left: 10px; }}
     .player-bar {{ width: 100%; height: 14px; background: #E5E7EB; border-radius: 99px; margin: 22px 0 18px 0; overflow: hidden; }}
     .player-fill {{ width: 12%; height: 100%; border-radius: 99px; }}
     .player-meta {{ font-size: 36px; font-weight: 800; color: #111827; text-align: left; padding: 0 8px 6px 8px; }}
-    .clock-face {{ position: relative; width: 340px; height: 340px; border-radius: 50%; background: #FFFFFF; border: 14px solid #0A0A0A; box-shadow: 0 26px 60px rgba(0,0,0,0.18); }}
-    .clock-hand {{ position: absolute; left: 50%; top: 50%; width: 12px; height: 120px; margin-left: -6px; margin-top: -120px; transform-origin: bottom center; border-radius: 99px; }}
-    .clock-hand-short {{ position: absolute; left: 50%; top: 50%; width: 14px; height: 82px; margin-left: -7px; margin-top: -82px; background: #0A0A0A; transform-origin: bottom center; transform: rotate(25deg); border-radius: 99px; }}
+    .clock-face {{ position: relative; width: 320px; height: 320px; border-radius: 50%; background: #FFFFFF; border: 14px solid #0A0A0A; box-shadow: 0 26px 60px rgba(0,0,0,0.18); }}
+    .clock-hand {{ position: absolute; left: 50%; top: 50%; width: 12px; height: 112px; margin-left: -6px; margin-top: -112px; transform-origin: bottom center; border-radius: 99px; }}
+    .clock-hand-short {{ position: absolute; left: 50%; top: 50%; width: 14px; height: 76px; margin-left: -7px; margin-top: -76px; background: #0A0A0A; transform-origin: bottom center; transform: rotate(25deg); border-radius: 99px; }}
     .clock-center {{ position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: #0A0A0A; }}
     .check-stack {{ width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 24px; }}
-    .check-row {{ background: #FFFFFF; border-radius: 28px; padding: 26px 32px; display: flex; align-items: center; gap: 24px; box-shadow: 0 16px 40px rgba(0,0,0,0.14); }}
-    .check-ico {{ width: 68px; height: 68px; border-radius: 18px; color: #FFFFFF; font-size: 36px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }}
+    .check-row {{ background: #FFFFFF; border-radius: 28px; padding: 24px 32px; display: flex; align-items: center; gap: 24px; box-shadow: 0 16px 40px rgba(0,0,0,0.14); }}
+    .check-ico {{ width: 70px; height: 70px; border-radius: 18px; color: #FFFFFF; font-size: 36px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 15px; }}
+    .check-ico svg {{ width: 100%; height: 100%; }}
     .check-txt {{ flex: 1; text-align: left; font-size: 40px; font-weight: 800; color: #0A0A0A; }}
     .check-end {{ color: {accent}; font-size: 36px; font-weight: 900; }}
     .comment-box {{ width: 100%; max-width: 880px; background: #FFFFFF; border-radius: 999px; padding: 22px 26px 22px 48px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 26px 60px rgba(0,0,0,0.16); }}
@@ -643,9 +868,9 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
     .cursor {{ display: inline-block; width: 7px; height: 62px; margin-left: 8px; border-radius: 4px; }}
     .send-btn {{ width: 102px; height: 102px; border-radius: 50%; color: #FFFFFF; font-size: 46px; display: flex; align-items: center; justify-content: center; }}
     .added-pill {{ background: #FFFFFF; color: #0A0A0A; font-size: 48px; font-weight: 900; padding: 20px 50px; border-radius: 999px; box-shadow: 0 18px 40px rgba(0,0,0,0.14); }}
-    .warn-card {{ border-radius: 40px; padding: 54px 60px; box-shadow: 0 24px 64px rgba(0,0,0,0.45); max-width: 840px; }}
-    .warn-icon {{ font-size: 86px; margin-bottom: 16px; }}
-    .warn-text {{ font-size: 72px; font-weight: 900; line-height: 1.18; }}
+    .warn-card {{ border-radius: 40px; padding: 50px 58px; box-shadow: 0 24px 64px rgba(0,0,0,0.45); max-width: 840px; }}
+    .warn-icon {{ font-size: 82px; margin-bottom: 14px; }}
+    .warn-text {{ font-size: 68px; font-weight: 900; line-height: 1.18; }}
     .video-card {{ background: rgba(7,12,24,0.82); border: 3px solid; border-radius: 40px; padding: 52px 44px; max-width: 920px; box-shadow: 0 28px 70px rgba(0,0,0,0.52); }}
     .badge-pill {{ display: inline-block; font-size: 28px; font-weight: 900; padding: 10px 28px; border-radius: 999px; margin-bottom: 24px; }}
     .cap-box {{ position: absolute; left: 56px; right: 56px; bottom: 130px; z-index: 95; text-align: center; }}
@@ -690,7 +915,7 @@ def render_with_hyperframes() -> bool:
 
 def main():
     cfg = load_config()
-    print(f"[PIPELINE] Kinetic Engine v4 | Badge: {cfg.get('badge')} | Scenes: {len(cfg.get('scenes', []))}")
+    print(f"[PIPELINE] Kinetic Engine v5 (Auto SVG Logos + Mini-UI) | Badge: {cfg.get('badge')} | Scenes: {len(cfg.get('scenes', []))}")
     vo_wav = build_voiceover(cfg)
     total_dur = round(get_duration(vo_wav) + 0.5, 2)
     print(f"[PIPELINE] Voiceover ready: {total_dur:.2f}s")
@@ -700,7 +925,7 @@ def main():
     build_hyperframes_html(cfg, scenes, captions, total_dur)
     if not render_with_hyperframes():
         raise RuntimeError("HyperFrames render failed — check browser/node logs.")
-    print(f"[DONE] Kinetic UI Reel rendered -> {OUT_MP4}")
+    print(f"[DONE] Kinetic UI Reel v5 rendered -> {OUT_MP4}")
 
 
 if __name__ == "__main__":
