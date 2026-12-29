@@ -1,0 +1,73 @@
+name: Render AI Reel
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration_seconds:
+        description: "Video duration in seconds"
+        required: true
+        default: "39"
+        type: string
+      badge_text:
+        description: "Top badge text"
+        required: true
+        default: "FREE GITHUB + GEMINI REEL"
+        type: string
+      cta_text:
+        description: "Call to action"
+        required: true
+        default: 'COMMENT "REPO"'
+        type: string
+  push:
+    paths:
+      - "scripts/render_reel_ci.py"
+      - ".github/workflows/render-reel.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-ai-reel-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install FFmpeg and Bengali fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pillow scipy
+
+      - name: Render vertical reel
+        env:
+          DURATION_SECONDS: ${{ inputs.duration_seconds || '39' }}
+          BADGE_TEXT: ${{ inputs.badge_text || 'FREE GITHUB + GEMINI REEL' }}
+          CTA_TEXT: ${{ inputs.cta_text || 'COMMENT "REPO"' }}
+        run: |
+          python scripts/render_reel_ci.py
+          test -s output/free_github_gemini_reel.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/free_github_gemini_reel.mp4
+
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-reel-mp4
+          path: output/free_github_gemini_reel.mp4
+          if-no-files-found: error
+          retention-days: 7
