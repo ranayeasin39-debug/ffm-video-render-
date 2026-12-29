@@ -1,46 +1,39 @@
 {
-  "title": "Gemini GitHub Auto Video Editor",
+  "badge": "AI AUTO VIDEO EDITOR",
+  "brand": "GEMINI • GITHUB PIPELINE",
   "language": "bn",
-  "voice": "bn-BD-PradeepNeural",
-  "tts_provider": "edge",
-  "cta_keyword": "FILE",
-  "script": "ভিডিও শুট আর ভয়েসওভার নিজেই করেছেন, কিন্তু এডিটিংয়ের সময় পাচ্ছেন না? আর টেনশন নেই! আপনার র ভিডিও আর ম্যানুয়াল ভয়েসওভার শুধু Gemini-কে দিন। Gemini সরাসরি আপনার GitHub রেপোতে কমান্ড পাঠাবে—আর অটোমেটিক Whisper বসাবে বাংলা ক্যাপশন, HyperFrames ও GSAP যোগ করবে স্ন্যাপ কার্ড অ্যানিমেশন, আর FFmpeg সাউন্ড ইফেক্ট ও কালার গ্রেডিং করে দিয়ে দেবে একদম রেডি প্রো রিল! এই পুরো অটো-এডিটিং ফাইল পেতে এখনই কমেন্টে লিখুন FILE।",
+  "edge_voice": "bn-BD-PradeepNeural",
+  "gemini_voice": "Puck",
+  "accent_color": "#00E5FF",
+  "cta_title": "পুরো অটো-এডিটিং ফাইল ও ওয়ার্কফ্লো পেতে",
+  "cta_button": "কমেন্টে লিখুন: FILE",
+  "cta_footer": "No Paid Editor • 100% Automated",
+  "voice_script": "ভিডিও শুট আর ভয়েসওভার নিজেই করেছেন, কিন্তু এডিটিংয়ের সময় পাচ্ছেন না? আর টেনশন নেই! আপনার র ভিডিও আর ম্যানুয়াল ভয়েসওভার শুধু Gemini-কে দিন। Gemini সরাসরি আপনার GitHub রেপোতে কমান্ড পাঠাবে—আর অটোমেটিক Whisper বসাবে বাংলা ক্যাপশন, HyperFrames ও GSAP যোগ করবে স্ন্যাপ কার্ড অ্যানিমেশন, আর FFmpeg সাউন্ড ইফেক্ট ও কালার গ্রেডিং করে দিয়ে দেবে একদম রেডি প্রো রিল! এই পুরো অটো-এডিটিং ফাইল পেতে এখনই কমেন্টে লিখুন FILE।",
   "scenes": [
     {
-      "badge": "NO MANUAL EDITING",
+      "keyword": "smartphone filming creator vertical",
       "headline": "শুধু ভিডিও ও ভয়েস দিন!",
-      "subtext": "বাকি পুরো এডিট করবে AI",
-      "pixabay_query": "smartphone filming creator vertical",
-      "duration": 6
+      "sub": "বাকি পুরো প্রো-এডিট করবে AI"
     },
     {
-      "badge": "STEP 1 • INPUT",
+      "keyword": "microphone voice recording desk",
       "headline": "র ভিডিও + ম্যানুয়াল ভয়েস",
-      "subtext": "Gemini-কে দিলেই কাজ শুরু",
-      "pixabay_query": "microphone voice recording desk",
-      "duration": 6
+      "sub": "Gemini-কে দিলেই কাজ শুরু"
     },
     {
-      "badge": "STEP 2 • AUTOMATION",
+      "keyword": "coding laptop dark neon",
       "headline": "Gemini → GitHub Repo",
-      "subtext": "অটো কমান্ডে ক্লাউড রেন্ডার চালু",
-      "pixabay_query": "coding laptop dark neon",
-      "duration": 7
+      "sub": "অটো কমান্ডে ক্লাউড রেন্ডার চালু"
     },
     {
-      "badge": "STEP 3 • PRO EDIT",
+      "keyword": "video editing timeline screen",
       "headline": "Whisper + HyperFrames",
-      "subtext": "বাংলা ক্যাপশন • স্ন্যাপ কার্ড • SFX",
-      "pixabay_query": "video editing timeline screen",
-      "duration": 7
+      "sub": "বাংলা ক্যাপশন • স্ন্যাপ কার্ড • SFX"
     },
     {
-      "badge": "READY TO POST",
+      "keyword": "social media reel creator phone",
       "headline": "ফাইনাল 9:16 রিল রেডি!",
-      "subtext": "FFmpeg কালার পলিশ • অটো এক্সপোর্ট",
-      "pixabay_query": "social media reel creator phone",
-      "duration": 6,
-      "cta": "COMMENT \"FILE\""
+      "sub": "FFmpeg কালার পলিশ • অটো এক্সপোর্ট"
     }
   ]
 }
