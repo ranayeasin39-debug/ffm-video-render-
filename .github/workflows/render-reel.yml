@@ -43,6 +43,8 @@ on:
           - small
   repository_dispatch:
     types: [render-ai-reel]
+  issue_comment:
+    types: [created]
   workflow_call:
     inputs:
       duration_seconds:
@@ -61,7 +63,7 @@ on:
         type: string
         default: 'COMMENT "REPO"'
       gemini_voice:
-        description: "Gemini female voice name"
+        description: "Gemini voice name"
         required: false
         type: string
         default: "Achernar"
@@ -85,6 +87,13 @@ concurrency:
 
 jobs:
   render:
+    # Issue comments are accepted only from repository owners, members, or collaborators,
+    # and only when the complete comment is the exact command below. Pull requests are excluded.
+    if: >-
+      ${{ github.event_name != 'issue_comment' ||
+          (github.event.issue.pull_request == null &&
+           contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+           github.event.comment.body == '/render-ai-reel') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -101,23 +110,26 @@ jobs:
         with:
           node-version: "22.20.0"
 
-      - name: Install FFmpeg and fonts
+      - name: Install FFmpeg and Bengali fonts
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core
+          ffmpeg -version
+          ffprobe -version
 
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install numpy pillow scipy faster-whisper edge-tts
 
-      - name: Install HyperFrames
+      - name: Install and verify HyperFrames
         run: |
           npm install --global hyperframes@0.10.80
+          hyperframes --version
           hyperframes browser ensure
           hyperframes doctor
 
-      - name: Render animated scene source
+      - name: Render animated scene source with Python and FFmpeg
         env:
           DURATION_SECONDS: ${{ inputs.duration_seconds || github.event.client_payload.duration_seconds || '55' }}
           BADGE_TEXT: ${{ inputs.badge_text || github.event.client_payload.badge_text || 'GITHUB + GEMINI AI REEL' }}
@@ -125,6 +137,7 @@ jobs:
         run: |
           python scripts/render_reel_ci.py
           test -s output/free_github_gemini_reel.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/free_github_gemini_reel.mp4
 
       - name: Build and render HyperFrames composition
         env:
@@ -164,7 +177,7 @@ jobs:
           cp output/hyperframes_render.mp4 output/free_github_gemini_reel.mp4
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/free_github_gemini_reel.mp4
 
-      - name: Generate Gemini female voiceover, Whisper subtitles and final MP4
+      - name: Generate Gemini/Edge voiceover, Whisper subtitles, and FFmpeg final MP4
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TTS_PROVIDER: ${{ inputs.tts_provider || github.event.client_payload.tts_provider || 'auto' }}
