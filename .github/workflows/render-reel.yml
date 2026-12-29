@@ -23,6 +23,15 @@ on:
         required: true
         default: "Achernar"
         type: string
+      tts_provider:
+        description: "TTS engine: Gemini primary with Edge fallback, or force one provider"
+        required: true
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - gemini
+          - edge
       whisper_model:
         description: "Whisper model (tiny, base, small)"
         required: true
@@ -60,7 +69,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install numpy pillow scipy faster-whisper
+          python -m pip install numpy pillow scipy faster-whisper edge-tts
 
       - name: Render animated base video
         env:
@@ -74,6 +83,9 @@ jobs:
       - name: Generate Gemini female voiceover, Whisper subtitles and final MP4
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TTS_PROVIDER: ${{ inputs.tts_provider || 'auto' }}
+          EDGE_TTS_VOICE: bn-BD-NabanitaNeural
+          GEMINI_REQUEST_GAP_SECONDS: "21"
           GEMINI_TTS_MODEL: gemini-3.8-flash-tts
           GEMINI_TTS_VOICE: ${{ inputs.gemini_voice || 'Achernar' }}
           WHISPER_MODEL: ${{ inputs.whisper_model || 'base' }}
