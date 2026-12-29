@@ -37,7 +37,7 @@ def load_config() -> dict:
         "language": "bn",
         "edge_voice": "bn-BD-NabanitaNeural",
         "gemini_voice": "Puck",
-        "accent_color": "#F5B942",
+        "accent_color": "#00E5FF",
         "cta_title": "",
         "cta_button": os.environ.get("REEL_CTA", 'COMMENT "INFO"'),
         "cta_footer": "",
@@ -118,9 +118,24 @@ def build_voiceover(cfg: dict) -> Path:
     return norm_wav
 
 
-def split_sentences(text: str) -> list[str]:
-    parts = [p.strip() for p in re.split(r"[।.!?]+", text) if p.strip()]
-    return parts or [text.strip()]
+def split_kinetic_chunks(text: str, max_words: int = 4) -> list[str]:
+    """Split script into punchy 2-4 word Reels-style subtitle pills (never multi-line walls)."""
+    phrases = [p.strip() for p in re.split(r"[।.!?—–,;:\n]+", text) if p.strip()]
+    chunks = []
+    for ph in phrases:
+        words = ph.split()
+        i = 0
+        while i < len(words):
+            rem = len(words) - i
+            if rem == max_words + 1:
+                take = max_words - 1
+            else:
+                take = min(max_words, rem)
+            chunk = " ".join(words[i:i + take]).strip()
+            if chunk:
+                chunks.append(chunk)
+            i += take
+    return chunks or [text.strip()]
 
 
 def fmt_srt_time(t: float) -> str:
@@ -134,36 +149,56 @@ def fmt_srt_time(t: float) -> str:
 def build_captions(vo_wav: Path, cfg: dict, duration: float) -> list[dict]:
     srt_path = OUT_DIR / "captions.srt"
     segments = []
-    try:
-        from faster_whisper import WhisperModel
+    lang = cfg.get("language", "bn")
 
-        model_name = os.environ.get("WHISPER_MODEL", "base")
-        lang = cfg.get("language", "bn")
-        model = WhisperModel(model_name, device="cpu", compute_type="int8")
-        raw_segs, _ = model.transcribe(str(vo_wav), language=lang, vad_filter=True)
-        whisper_segs = [{"start": s.start, "end": s.end, "text": s.text.strip()} for s in raw_segs if s.text.strip()]
-        if whisper_segs and lang != "bn":
-            segments = whisper_segs
-    except Exception as e:
-        print(f"[WHISPER] Using clean sentence alignment ({e})")
+    if lang != "bn":
+        try:
+            from faster_whisper import WhisperModel
+
+            model_name = os.environ.get("WHISPER_MODEL", "base")
+            model = WhisperModel(model_name, device="cpu", compute_type="int8")
+            raw_segs, _ = model.transcribe(str(vo_wav), language=lang, vad_filter=True)
+            for s in raw_segs:
+                txt = s.text.strip()
+                if not txt:
+                    continue
+                sub_chunks = split_kinetic_chunks(txt, max_words=4)
+                total_c = max(1, sum(len(x) for x in sub_chunks))
+                cur = s.start
+                span = max(0.4, s.end - s.start)
+                for ch in sub_chunks:
+                    d = span * (len(ch) / total_c)
+                    segments.append({"start": round(cur, 2), "end": round(cur + d, 2), "text": ch})
+                    cur += d
+        except Exception as e:
+            print(f"[WHISPER] Fallback chunk alignment ({e})")
 
     if not segments:
-        sentences = split_sentences(cfg["voice_script"])
-        total_chars = max(1, sum(len(x) for x in sentences))
+        chunks = split_kinetic_chunks(cfg["voice_script"], max_words=4)
+        total_chars = max(1, sum(len(x) for x in chunks))
         cursor = 0.0
-        for sent in sentences:
-            seg_d = max(1.4, (len(sent) / total_chars) * duration)
+        for ch in chunks:
+            seg_d = max(0.65, (len(ch) / total_chars) * duration)
             end = min(duration, cursor + seg_d)
-            segments.append({"start": round(cursor, 2), "end": round(end, 2), "text": sent})
+            segments.append({"start": round(cursor, 2), "end": round(end, 2), "text": ch})
             cursor = end
         if segments:
-            segments[-1]["end"] = round(duration, 2)
+            # Normalize cleanly to exact VO duration so captions never drift or overlap
+            scale = duration / max(0.1, segments[-1]["end"])
+            cur = 0.0
+            for idx, seg in enumerate(segments):
+                orig_d = max(0.35, seg["end"] - seg["start"])
+                new_d = orig_d * scale
+                seg["start"] = round(cur, 2)
+                seg["end"] = round(duration if idx == len(segments) - 1 else min(duration, cur + new_d), 2)
+                cur = seg["end"]
 
     srt_lines = [
         f"{i}\n{fmt_srt_time(s['start'])} --> {fmt_srt_time(s['end'])}\n{s['text']}\n"
         for i, s in enumerate(segments, 1)
     ]
     srt_path.write_text("\n".join(srt_lines), encoding="utf-8")
+    print(f"[CAPTIONS] Built {len(segments)} short kinetic caption pills.")
     return segments
 
 
@@ -174,7 +209,7 @@ def fetch_pixabay_clip(keyword: str, out_mp4: Path) -> bool:
     q = urllib.parse.urlencode({"key": api_key, "q": keyword, "per_page": 6, "safesearch": "true"})
     url = f"https://pixabay.com/api/videos/?{q}"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "ffm-video-render/2.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "ffm-video-render/3.0"})
         with urllib.request.urlopen(req, timeout=30) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         best_url = None
@@ -190,12 +225,12 @@ def fetch_pixabay_clip(keyword: str, out_mp4: Path) -> bool:
         if not best_url:
             return False
         raw_dl = out_mp4.with_suffix(".raw.mp4")
-        dl_req = urllib.request.Request(best_url, headers={"User-Agent": "ffm-video-render/2.0"})
+        dl_req = urllib.request.Request(best_url, headers={"User-Agent": "ffm-video-render/3.0"})
         with urllib.request.urlopen(dl_req, timeout=60) as r:
             raw_dl.write_bytes(r.read())
         run([
             "ffmpeg", "-y", "-i", str(raw_dl),
-            "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=contrast=1.06:saturation=1.10,fps=30",
+            "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=contrast=1.08:saturation=1.14:brightness=-0.02,fps=30",
             "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
             str(out_mp4),
         ])
@@ -217,7 +252,7 @@ def make_gradient_clip(out_mp4: Path, dur: float, color1: str, color2: str):
 
 def prepare_scene_clips(cfg: dict, total_dur: float) -> list[dict]:
     scenes = cfg.get("scenes") or [{"keyword": "city sunset", "headline": cfg.get("badge", ""), "sub": ""}]
-    cta_dur = min(6.2, max(4.4, total_dur * 0.17))
+    cta_dur = min(5.8, max(4.2, total_dur * 0.17))
     body_dur = max(2.0, total_dur - cta_dur)
     per = body_dur / len(scenes)
     palettes = [("0x0b132b", "0x1c2541"), ("0x102a43", "0x243b53"), ("0x16213e", "0x0f3460"), ("0x1b262c", "0x0f4c75")]
@@ -229,11 +264,11 @@ def prepare_scene_clips(cfg: dict, total_dur: float) -> list[dict]:
         if local_override and (ROOT / local_override).exists():
             run([
                 "ffmpeg", "-y", "-i", str(ROOT / local_override),
-                "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=contrast=1.06:saturation=1.10,fps=30",
+                "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=contrast=1.08:saturation=1.14,fps=30",
                 "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
                 str(clip),
             ])
-        elif not fetch_pixabay_clip(sc.get("keyword", "travel"), clip):
+        elif not fetch_pixabay_clip(sc.get("keyword", "technology"), clip):
             c0, c1 = palettes[i % len(palettes)]
             make_gradient_clip(clip, per + 0.5, c0, c1)
 
@@ -265,56 +300,106 @@ def prepare_scene_clips(cfg: dict, total_dur: float) -> list[dict]:
 
 
 def mix_audio(vo_wav: Path, scenes: list[dict], total_dur: float) -> Path:
-    """Pro audio chain: -16 LUFS voiceover + ducked warm ambient pad + scene-cut whoosh SFX."""
-    pad = OUT_DIR / "bgm_pad.wav"
-    whoosh = OUT_DIR / "whoosh.wav"
+    """Pro audio chain: audible upbeat synth BGM + opening impact + scene whooshes + pop SFX + normalize=0!"""
+    bgm_wav = OUT_DIR / "bgm_track.wav"
+    impact_wav = OUT_DIR / "impact.wav"
+    whoosh_wav = OUT_DIR / "whoosh.wav"
+    pop_wav = OUT_DIR / "pop.wav"
     mixed = WORK_DIR / "mixed_audio.m4a"
 
-    # Ambient pad
+    # Upbeat tech ambient BGM (warm chords + rhythmic pulse bass ~116 BPM)
+    bgm_expr = (
+        "(0.14*sin(2*PI*110*t)*(0.55+0.45*max(0,sin(2*PI*1.933*t))))"
+        "+(0.08*sin(2*PI*220*t)+0.065*sin(2*PI*261.63*t)+0.055*sin(2*PI*329.63*t))"
+        "+(0.035*sin(2*PI*440*t)*pow(0.5+0.5*sin(2*PI*3.866*t),3))"
+    )
     run([
         "ffmpeg", "-y", "-f", "lavfi",
-        "-i", f"aevalsrc='0.05*sin(2*PI*220*t)+0.035*sin(2*PI*277.18*t)+0.03*sin(2*PI*329.63*t)':s=48000:d={total_dur:.2f}",
-        "-af", f"lowpass=f=850,afade=t=in:st=0:d=1.2,afade=t=out:st={max(0.5, total_dur - 1.8):.2f}:d=1.8,volume=0.25",
-        "-ac", "2", str(pad),
+        "-i", f"aevalsrc='{bgm_expr}':s=48000:d={total_dur:.2f}",
+        "-af", f"lowpass=f=1800,aecho=0.8:0.88:120:0.22,afade=t=in:st=0:d=0.6,afade=t=out:st={max(0.5, total_dur - 1.5):.2f}:d=1.5,volume=0.55",
+        "-ac", "2", str(bgm_wav),
     ])
 
-    # Crisp short whoosh SFX (0.28s band-passed pink noise sweep)
+    # Opening punchy bass drop impact (0.55s)
     run([
         "ffmpeg", "-y", "-f", "lavfi",
-        "-i", "anoisesrc=d=0.28:c=pink:r=48000:a=0.35",
-        "-af", "bandpass=f=900:w=700,afade=t=in:st=0:d=0.06,afade=t=out:st=0.08:d=0.20,volume=0.55",
-        "-ac", "2", str(whoosh),
+        "-i", "aevalsrc='0.75*sin(2*PI*(110*exp(-4.5*t)+38)*t)*exp(-4.8*t)':s=48000:d=0.55",
+        "-af", "lowpass=f=450,volume=0.65",
+        "-ac", "2", str(impact_wav),
     ])
 
-    cut_times = [s["start"] for s in scenes[1:]]
-    if not cut_times:
-        run([
-            "ffmpeg", "-y", "-i", str(vo_wav), "-i", str(pad),
-            "-filter_complex", "[0:a]volume=1.0[vo];[1:a]volume=0.18[bg];[vo][bg]amix=inputs=2:duration=first:dropout_transition=2,loudnorm=I=-16:TP=-1.5:LRA=11[out]",
-            "-map", "[out]", "-c:a", "aac", "-b:a", "192k", str(mixed),
-        ])
-        return mixed
+    # Crisp transition whoosh SFX (0.34s)
+    run([
+        "ffmpeg", "-y", "-f", "lavfi",
+        "-i", "anoisesrc=d=0.34:c=pink:r=48000:a=0.75",
+        "-af", "bandpass=f=1100:w=900,afade=t=in:st=0:d=0.09,afade=t=out:st=0.10:d=0.24,volume=0.65",
+        "-ac", "2", str(whoosh_wav),
+    ])
 
-    inputs = ["-i", str(vo_wav), "-i", str(pad)]
-    fc_parts = ["[0:a]volume=1.0[vo]", "[1:a]volume=0.18[bg]"]
-    mix_labels = ["[vo]", "[bg]"]
-    for idx, ct in enumerate(cut_times):
-        inputs.extend(["-i", str(whoosh)])
-        ms = int(max(0, (ct - 0.08) * 1000))
-        lbl = f"wh{idx}"
-        fc_parts.append(f"[{idx + 2}:a]adelay={ms}|{ms},volume=0.45[{lbl}]")
-        mix_labels.append(f"[{lbl}]")
+    # Snappy card pop SFX (0.09s)
+    run([
+        "ffmpeg", "-y", "-f", "lavfi",
+        "-i", "aevalsrc='0.65*sin(2*PI*(780-420*t)*t)*exp(-32*t)':s=48000:d=0.09",
+        "-af", "volume=0.40",
+        "-ac", "2", str(pop_wav),
+    ])
 
+    inputs = ["-i", str(vo_wav), "-i", str(bgm_wav), "-i", str(impact_wav)]
+    fc_parts = [
+        "[0:a]volume=1.18[vo]",
+        "[1:a]volume=0.26[bg]",
+        "[2:a]adelay=0|0,volume=0.50[imp]",
+    ]
+    mix_labels = ["[vo]", "[bg]", "[imp]"]
+    next_idx = 3
+
+    for idx, sc in enumerate(scenes[1:]):
+        ct = sc["start"]
+        # Whoosh slightly before scene cut
+        inputs.extend(["-i", str(whoosh_wav)])
+        wh_ms = int(max(0, (ct - 0.10) * 1000))
+        fc_parts.append(f"[{next_idx}:a]adelay={wh_ms}|{wh_ms},volume=0.48[wh{idx}]")
+        mix_labels.append(f"[wh{idx}]")
+        next_idx += 1
+
+        # Pop right as card lands
+        inputs.extend(["-i", str(pop_wav)])
+        pop_ms = int(max(0, (ct + 0.08) * 1000))
+        fc_parts.append(f"[{next_idx}:a]adelay={pop_ms}|{pop_ms},volume=0.35[pp{idx}]")
+        mix_labels.append(f"[pp{idx}]")
+        next_idx += 1
+
+    # normalize=0 prevents FFmpeg amix from dividing every track's volume by N!
     n_in = len(mix_labels)
-    fc_parts.append(f"{''.join(mix_labels)}amix=inputs={n_in}:duration=first:dropout_transition=2,loudnorm=I=-16:TP=-1.5:LRA=11[out]")
+    fc_parts.append(
+        f"{''.join(mix_labels)}amix=inputs={n_in}:duration=first:dropout_transition=0:normalize=0,"
+        f"alimiter=limit=0.92,loudnorm=I=-15:TP=-1.2:LRA=10[out]"
+    )
     run(["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(fc_parts), "-map", "[out]", "-c:a", "aac", "-b:a", "192k", str(mixed)])
     return mixed
 
 
+def style_caption_html(text: str, accent: str) -> str:
+    """Highlight the punchiest word in accent color for modern Reels/Hormozi caption styling."""
+    words = text.split()
+    if len(words) <= 1:
+        return f'<span class="cw-hl" style="color:{accent}">{html.escape(text)}</span>'
+    hl_idx = len(words) - 1 if len(words) == 2 else max(range(len(words)), key=lambda i: len(words[i]))
+    parts = []
+    for i, w in enumerate(words):
+        esc = html.escape(w)
+        if i == hl_idx:
+            parts.append(f'<span class="cw-hl" style="color:{accent}">{esc}</span>')
+        else:
+            parts.append(esc)
+    return " ".join(parts)
+
+
 def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], total_dur: float):
-    accent = html.escape(cfg.get("accent_color", "#F5B942"))
+    accent = html.escape(cfg.get("accent_color", "#00E5FF"))
     badge = html.escape(cfg.get("badge", ""))
     brand = html.escape(cfg.get("brand", ""))
+    total_scenes = len(scenes)
 
     scene_html = []
     tween_lines = [
@@ -327,37 +412,59 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
         dur = s["duration"]
         vid_id = f"vid-{idx}"
         card_id = f"card-{idx}"
+        step_label = f"{idx + 1:02d} / {total_scenes:02d}"
+
         if s.get("is_cta"):
             inner = f"""
+            <div class="top-chip" id="tc-{idx}">⚡ READY TO AUTOMATE</div>
             <div class="card cta-card" id="{card_id}">
+              <div class="laser-line"></div>
+              <div class="step-tag" id="st-{idx}">FINAL STEP • {step_label}</div>
               {f'<div class="cta-title" id="ct-{idx}">{html.escape(s["headline"])}</div>' if s.get("headline") else ''}
               <div class="cta-btn" id="cb-{idx}">{html.escape(s["button"])}</div>
               {f'<div class="cta-footer" id="cf-{idx}">{html.escape(s["footer"])}</div>' if s.get("footer") else ''}
             </div>"""
             tween_lines.extend([
-                f'tl.fromTo("#{vid_id}", {{scale: 1.0}}, {{scale: 1.10, duration: {dur:.2f}, ease: "none"}}, {t0});',
-                f'tl.fromTo("#{card_id}", {{scale: 0.86, y: 36, opacity: 0}}, {{scale: 1, y: 0, opacity: 1, duration: 0.30, ease: "back.out(1.7)"}}, {t0});',
-                f'tl.fromTo("#cb-{idx}", {{scale: 0.92}}, {{scale: 1.05, duration: 0.55, yoyo: true, repeat: 5, ease: "sine.inOut"}}, {t0 + 0.35});',
+                f'tl.fromTo("#{vid_id}", {{scale: 1.0}}, {{scale: 1.11, duration: {dur:.2f}, ease: "none"}}, {t0});',
+                f'tl.fromTo("#tc-{idx}", {{y: -20, opacity: 0, scale: 0.85}}, {{y: 0, opacity: 1, scale: 1, duration: 0.25, ease: "back.out(1.8)"}}, {round(t0 + 0.04, 2)});',
+                f'tl.fromTo("#{card_id}", {{scale: 0.84, y: 40, opacity: 0}}, {{scale: 1, y: 0, opacity: 1, duration: 0.30, ease: "back.out(1.7)"}}, {t0});',
+                f'tl.fromTo("#cb-{idx}", {{scale: 0.90}}, {{scale: 1.06, duration: 0.48, yoyo: true, repeat: 6, ease: "sine.inOut"}}, {round(t0 + 0.32, 2)});',
             ])
         else:
-            inner = f"""
-            <div class="card" id="{card_id}">
-              <div class="badge" id="bd-{idx}">{badge}</div>
-              <div class="headline" id="hd-{idx}">{html.escape(s["headline"])}</div>
-              <div class="accent-bar" id="ab-{idx}"></div>
-              {f'<div class="sub" id="sb-{idx}">{html.escape(s["sub"])}</div>' if s.get("sub") else ''}
-            </div>"""
-            tween_lines.extend([
-                f'tl.fromTo("#{vid_id}", {{scale: 1.0}}, {{scale: 1.09, duration: {dur:.2f}, ease: "none"}}, {t0});',
-                f'tl.fromTo("#{card_id}", {{scale: 0.88, y: 34, opacity: 0}}, {{scale: 1, y: 0, opacity: 1, duration: 0.28, ease: "back.out(1.6)"}}, {t0});',
-                f'tl.fromTo("#bd-{idx}", {{scale: 0.75, opacity: 0}}, {{scale: 1, opacity: 1, duration: 0.22, ease: "back.out(2.0)"}}, {round(t0 + 0.05, 2)});',
-                f'tl.fromTo("#hd-{idx}", {{y: 18, opacity: 0}}, {{y: 0, opacity: 1, duration: 0.24, ease: "power3.out"}}, {round(t0 + 0.10, 2)});',
-                f'tl.fromTo("#ab-{idx}", {{scaleX: 0}}, {{scaleX: 1, duration: 0.32, ease: "power2.out"}}, {round(t0 + 0.16, 2)});',
-            ])
-            if s.get("sub"):
+            raw_sub = s.get("sub", "")
+            sub_items = [x.strip() for x in re.split(r"[•|]+", raw_sub) if x.strip()]
+            hl_text = s.get("headline", "")
+            hl_cls = "headline hl-sm" if len(hl_text) > 19 else "headline"
+            card_variant = "card card-left" if idx % 2 == 1 else "card card-center"
+
+            chips_html = ""
+            for ci, item in enumerate(sub_items[:3]):
+                chips_html += f'<div class="mini-card" id="mc-{idx}-{ci}">✓ {html.escape(item)}</div>'
                 tween_lines.append(
-                    f'tl.fromTo("#sb-{idx}", {{y: 14, opacity: 0}}, {{y: 0, opacity: 1, duration: 0.24, ease: "power2.out"}}, {round(t0 + 0.22, 2)});'
+                    f'tl.fromTo("#mc-{idx}-{ci}", {{y: 18, scale: 0.82, opacity: 0}}, {{y: 0, scale: 1, opacity: 1, duration: 0.24, ease: "back.out(1.8)"}}, {round(t0 + 0.24 + ci * 0.14, 2)});'
                 )
+
+            top_chip_text = f"STEP {idx + 1:02d} • {badge}" if idx > 0 else "⚡ 100% AUTO EDIT"
+            inner = f"""
+            <div class="step-counter" id="scn-{idx}">{step_label}</div>
+            <div class="top-chip" id="tc-{idx}">{html.escape(top_chip_text)}</div>
+            <div class="{card_variant}" id="{card_id}">
+              <div class="laser-line"></div>
+              <div class="badge" id="bd-{idx}">{badge}</div>
+              <div class="{hl_cls}" id="hd-{idx}">{html.escape(hl_text)}</div>
+              <div class="accent-bar" id="ab-{idx}"></div>
+              {f'<div class="mini-grid">{chips_html}</div>' if chips_html else ''}
+            </div>"""
+
+            tween_lines.extend([
+                f'tl.fromTo("#{vid_id}", {{scale: 1.0}}, {{scale: 1.10, duration: {dur:.2f}, ease: "none"}}, {t0});',
+                f'tl.fromTo("#scn-{idx}", {{scale: 0.75, opacity: 0}}, {{scale: 1, opacity: 1, duration: 0.22, ease: "back.out(2.0)"}}, {t0});',
+                f'tl.fromTo("#tc-{idx}", {{y: -22, scale: 0.85, opacity: 0}}, {{y: 0, scale: 1, opacity: 1, duration: 0.24, ease: "back.out(1.7)"}}, {round(t0 + 0.06, 2)});',
+                f'tl.fromTo("#{card_id}", {{scale: 0.86, y: 38, opacity: 0}}, {{scale: 1, y: 0, opacity: 1, duration: 0.28, ease: "back.out(1.6)"}}, {t0});',
+                f'tl.fromTo("#bd-{idx}", {{scale: 0.72, opacity: 0}}, {{scale: 1, opacity: 1, duration: 0.22, ease: "back.out(2.0)"}}, {round(t0 + 0.06, 2)});',
+                f'tl.fromTo("#hd-{idx}", {{y: 20, opacity: 0}}, {{y: 0, opacity: 1, duration: 0.24, ease: "power3.out"}}, {round(t0 + 0.11, 2)});',
+                f'tl.fromTo("#ab-{idx}", {{scaleX: 0}}, {{scaleX: 1, duration: 0.30, ease: "power2.out"}}, {round(t0 + 0.17, 2)});',
+            ])
 
         scene_html.append(f"""
         <div class="clip scene" id="scene-{idx}" data-start="{t0}" data-duration="{dur}" data-track-index="1">
@@ -368,13 +475,14 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
 
     cap_html = []
     for i, c in enumerate(captions):
-        cd = max(0.3, round(c["end"] - c["start"], 2))
+        cd = max(0.32, round(c["end"] - c["start"], 2))
+        rich = style_caption_html(c["text"], accent)
         cap_html.append(
             f'<div class="clip cap-box" id="cap-{i}" data-start="{c["start"]}" data-duration="{cd}" data-track-index="3">'
-            f'<span id="caps-{i}">{html.escape(c["text"])}</span></div>'
+            f'<div class="cap-pill" id="caps-{i}">{rich}</div></div>'
         )
         tween_lines.append(
-            f'tl.fromTo("#caps-{i}", {{scale: 0.92, y: 10, opacity: 0}}, {{scale: 1, y: 0, opacity: 1, duration: 0.16, ease: "back.out(1.5)"}}, {c["start"]});'
+            f'tl.fromTo("#caps-{i}", {{scale: 0.84, y: 14, opacity: 0}}, {{scale: 1, y: 0, opacity: 1, duration: 0.14, ease: "back.out(1.9)"}}, {c["start"]});'
         )
 
     doc = f"""<!doctype html>
@@ -384,24 +492,35 @@ def build_hyperframes_html(cfg: dict, scenes: list[dict], captions: list[dict], 
   <meta name="viewport" content="width=1080, height=1920">
   <style>
     * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-    html, body {{ width: 1080px; height: 1920px; overflow: hidden; background: #060912; font-family: "Noto Sans Bengali", "DejaVu Sans", sans-serif; }}
+    html, body {{ width: 1080px; height: 1920px; overflow: hidden; background: #050811; font-family: "Noto Sans Bengali", "DejaVu Sans", sans-serif; }}
     #root {{ position: relative; width: 1080px; height: 1920px; overflow: hidden; }}
     .scene {{ position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 1; overflow: hidden; }}
     .bg-vid {{ position: absolute; inset: 0; width: 1080px; height: 1920px; object-fit: cover; transform-origin: center center; }}
-    .shade {{ position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,10,20,0.62) 0%, rgba(6,10,20,0.16) 36%, rgba(6,10,20,0.80) 75%, rgba(6,10,20,0.94) 100%); }}
-    .brand {{ position: absolute; top: 92px; left: 50%; transform: translateX(-50%); padding: 14px 36px; border-radius: 999px; background: rgba(10,16,28,0.82); border: 2px solid {accent}; color: {accent}; font-weight: 800; font-size: 30px; letter-spacing: 2px; z-index: 5; white-space: nowrap; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }}
-    .card {{ position: absolute; left: 68px; right: 68px; bottom: 430px; background: rgba(8,14,26,0.84); border: 3px solid {accent}; border-radius: 42px; padding: 54px 44px; text-align: center; box-shadow: 0 28px 70px rgba(0,0,0,0.52); backdrop-filter: blur(8px); }}
-    .badge {{ display: inline-block; background: {accent}; color: #0b101d; font-weight: 800; font-size: 28px; padding: 10px 32px; border-radius: 999px; margin-bottom: 24px; letter-spacing: 1px; }}
-    .headline {{ color: #ffffff; font-size: 74px; font-weight: 800; line-height: 1.24; text-shadow: 0 6px 18px rgba(0,0,0,0.45); }}
-    .accent-bar {{ width: 180px; height: 8px; background: {accent}; border-radius: 99px; margin: 22px auto 22px auto; transform-origin: center center; }}
-    .sub {{ color: #edf1f7; font-size: 40px; font-weight: 600; line-height: 1.35; }}
-    .cta-card {{ padding: 64px 44px; }}
-    .cta-title {{ color: #f1f5f9; font-size: 44px; font-weight: 700; margin-bottom: 32px; }}
-    .cta-btn {{ display: inline-block; background: {accent}; color: #0b101d; font-size: 52px; font-weight: 800; padding: 26px 56px; border-radius: 999px; margin-bottom: 30px; box-shadow: 0 12px 38px rgba(245,185,66,0.42); }}
-    .cta-footer {{ color: #2dd4bf; font-size: 44px; font-weight: 800; }}
-    .cap-box {{ position: absolute; left: 68px; right: 68px; bottom: 148px; z-index: 6; text-align: center; }}
-    .cap-box span {{ display: inline-block; background: rgba(8,12,22,0.88); color: #ffffff; font-size: 38px; font-weight: 700; line-height: 1.38; padding: 16px 34px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.18); max-width: 920px; box-shadow: 0 12px 28px rgba(0,0,0,0.4); }}
-    .prog-track {{ position: absolute; left: 68px; right: 68px; bottom: 72px; height: 10px; background: rgba(255,255,255,0.22); border-radius: 99px; z-index: 7; overflow: hidden; }}
+    .shade {{ position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4,8,18,0.68) 0%, rgba(4,8,18,0.22) 34%, rgba(4,8,18,0.78) 72%, rgba(4,8,18,0.95) 100%); }}
+    .brand {{ position: absolute; top: 82px; left: 60px; padding: 12px 28px; border-radius: 999px; background: rgba(9,15,28,0.84); border: 2px solid rgba(255,255,255,0.22); color: #ffffff; font-weight: 800; font-size: 25px; letter-spacing: 1.8px; z-index: 8; white-space: nowrap; box-shadow: 0 10px 28px rgba(0,0,0,0.45); }}
+    .step-counter {{ position: absolute; top: 82px; right: 60px; padding: 12px 24px; border-radius: 999px; background: rgba(9,15,28,0.86); border: 2px solid {accent}; color: {accent}; font-weight: 800; font-size: 26px; letter-spacing: 1.5px; z-index: 8; box-shadow: 0 0 24px rgba(0,229,255,0.22); }}
+    .top-chip {{ position: absolute; left: 64px; bottom: 880px; display: inline-block; padding: 12px 26px; border-radius: 18px; background: rgba(10,16,30,0.88); border: 2px solid {accent}; color: #f8fafc; font-weight: 800; font-size: 26px; letter-spacing: 0.8px; z-index: 5; box-shadow: 0 12px 30px rgba(0,0,0,0.45); }}
+    .card {{ position: absolute; left: 60px; right: 60px; bottom: 430px; background: rgba(7,12,24,0.86); border-radius: 38px; padding: 48px 42px; overflow: hidden; box-shadow: 0 30px 78px rgba(0,0,0,0.60); backdrop-filter: blur(12px); }}
+    .card-center {{ text-align: center; border: 2.5px solid {accent}; }}
+    .card-left {{ text-align: left; border: 2px solid rgba(255,255,255,0.16); border-left: 12px solid {accent}; }}
+    .laser-line {{ position: absolute; top: 0; left: 0; right: 0; height: 6px; background: linear-gradient(90deg, transparent 0%, {accent} 50%, transparent 100%); opacity: 0.9; }}
+    .badge {{ display: inline-block; background: {accent}; color: #060b16; font-weight: 900; font-size: 25px; padding: 9px 26px; border-radius: 999px; margin-bottom: 20px; letter-spacing: 1px; }}
+    .step-tag {{ display: inline-block; color: {accent}; font-weight: 800; font-size: 26px; letter-spacing: 1.5px; margin-bottom: 18px; }}
+    .headline {{ color: #ffffff; font-size: 72px; font-weight: 900; line-height: 1.22; text-shadow: 0 6px 20px rgba(0,0,0,0.55); }}
+    .hl-sm {{ font-size: 58px; line-height: 1.24; }}
+    .accent-bar {{ width: 170px; height: 7px; background: {accent}; border-radius: 99px; margin: 22px 0 24px 0; transform-origin: left center; }}
+    .card-center .accent-bar {{ margin: 22px auto 24px auto; transform-origin: center center; }}
+    .mini-grid {{ display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }}
+    .card-left .mini-grid {{ justify-content: flex-start; }}
+    .mini-card {{ display: inline-block; background: rgba(255,255,255,0.09); border: 1.5px solid rgba(255,255,255,0.20); color: #f1f5f9; font-size: 31px; font-weight: 700; padding: 12px 24px; border-radius: 18px; box-shadow: 0 8px 22px rgba(0,0,0,0.35); }}
+    .cta-card {{ text-align: center; border: 3px solid {accent}; padding: 56px 42px; }}
+    .cta-title {{ color: #f1f5f9; font-size: 42px; font-weight: 800; margin-bottom: 28px; line-height: 1.3; }}
+    .cta-btn {{ display: inline-block; background: {accent}; color: #060b16; font-size: 54px; font-weight: 900; padding: 26px 58px; border-radius: 999px; margin-bottom: 26px; box-shadow: 0 14px 42px rgba(0,229,255,0.45); }}
+    .cta-footer {{ color: #cbd5e1; font-size: 34px; font-weight: 700; letter-spacing: 0.5px; }}
+    .cap-box {{ position: absolute; left: 56px; right: 56px; bottom: 175px; z-index: 9; text-align: center; }}
+    .cap-pill {{ display: inline-block; background: rgba(5,9,19,0.90); color: #ffffff; font-size: 46px; font-weight: 900; line-height: 1.28; padding: 18px 36px; border-radius: 24px; border: 2px solid rgba(255,255,255,0.18); border-bottom: 5px solid {accent}; max-width: 940px; box-shadow: 0 16px 36px rgba(0,0,0,0.58); text-shadow: 0 3px 12px rgba(0,0,0,0.65); }}
+    .cw-hl {{ font-weight: 900; }}
+    .prog-track {{ position: absolute; left: 60px; right: 60px; bottom: 82px; height: 10px; background: rgba(255,255,255,0.22); border-radius: 99px; z-index: 9; overflow: hidden; }}
     .prog-fill {{ width: 0%; height: 100%; background: {accent}; border-radius: 99px; }}
   </style>
 </head>
@@ -476,7 +595,7 @@ def main():
     build_hyperframes_html(cfg, scenes, captions, total_dur)
     if not render_with_hyperframes():
         render_ffmpeg_fallback(scenes, mixed_audio, total_dur)
-    print(f"[DONE] Pro-level Reel rendered -> {OUT_MP4}")
+    print(f"[DONE] Ultra Pro-level Reel rendered -> {OUT_MP4}")
 
 
 if __name__ == "__main__":
