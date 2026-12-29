@@ -136,7 +136,7 @@ jobs:
           import os
           from pathlib import Path
           duration = max(1, int(float(os.environ.get("DURATION_SECONDS", "55"))))
-          html = f\'''<!doctype html>
+          html = f"""<!doctype html>
           <html lang="en">
           <head>
             <meta charset="utf-8">
