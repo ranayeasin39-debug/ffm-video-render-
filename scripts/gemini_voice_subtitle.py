@@ -26,7 +26,7 @@ EDGE_TTS_VOICE = os.getenv("EDGE_TTS_VOICE", "bn-BD-NabanitaNeural")
 TTS_PROVIDER = os.getenv("TTS_PROVIDER", "auto").lower()
 GEMINI_REQUEST_GAP = max(0, int(os.getenv("GEMINI_REQUEST_GAP_SECONDS", "21")))
 LAST_GEMINI_REQUEST = 0.0
-BASE_VIDEO = OUT / "free_github_gemini_reel.mp4"
+BASE_VIDEO = OUT / "hyperframes_render.mp4"
 VOICE_WAV = OUT / "voiceover.wav"
 SRT = OUT / "captions.srt"
 FINAL_VIDEO = OUT / "ai_reel_final.mp4"
@@ -215,7 +215,7 @@ def main():
     if not SCRIPT_PATH.exists():
         raise SystemExit(f"Voiceover script not found: {SCRIPT_PATH}")
     if not BASE_VIDEO.exists():
-        raise SystemExit(f"Base render missing: {BASE_VIDEO}. Run scripts/render_reel_ci.py first.")
+        raise SystemExit(f"HyperFrames render missing: {BASE_VIDEO}. Run the HyperFrames composition render step first.")
 
     scenes = [part.strip() for part in SCRIPT_PATH.read_text(encoding="utf-8").split("\n\n") if part.strip()]
     if len(scenes) != 7:
