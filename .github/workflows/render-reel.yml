@@ -41,6 +41,41 @@ on:
           - tiny
           - base
           - small
+  repository_dispatch:
+    types: [render-ai-reel]
+  workflow_call:
+    inputs:
+      duration_seconds:
+        description: "Video duration in seconds"
+        required: false
+        type: string
+        default: "55"
+      badge_text:
+        description: "Top badge text"
+        required: false
+        type: string
+        default: "GITHUB + GEMINI AI REEL"
+      cta_text:
+        description: "Call to action"
+        required: false
+        type: string
+        default: 'COMMENT "REPO"'
+      gemini_voice:
+        description: "Gemini female voice name"
+        required: false
+        type: string
+        default: "Achernar"
+      tts_provider:
+        description: "auto, gemini, or edge"
+        required: false
+        type: string
+        default: "auto"
+      whisper_model:
+        description: "tiny, base, or small"
+        required: false
+        type: string
+        default: "base"
+
 permissions:
   contents: read
 
@@ -51,7 +86,7 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -60,6 +95,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      - name: Set up Node.js for HyperFrames
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.20.0"
+          cache: npm
 
       - name: Install FFmpeg and fonts
         run: |
@@ -71,24 +112,68 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install numpy pillow scipy faster-whisper edge-tts
 
-      - name: Render animated base video
+      - name: Install HyperFrames
+        run: |
+          npm install --global hyperframes@0.10.80
+          hyperframes browser ensure
+          hyperframes doctor
+
+      - name: Render animated scene source
         env:
-          DURATION_SECONDS: ${{ inputs.duration_seconds || '55' }}
-          BADGE_TEXT: ${{ inputs.badge_text || 'GITHUB + GEMINI AI REEL' }}
-          CTA_TEXT: ${{ inputs.cta_text || 'COMMENT "REPO"' }}
+          DURATION_SECONDS: ${{ inputs.duration_seconds || github.event.client_payload.duration_seconds || '55' }}
+          BADGE_TEXT: ${{ inputs.badge_text || github.event.client_payload.badge_text || 'GITHUB + GEMINI AI REEL' }}
+          CTA_TEXT: ${{ inputs.cta_text || github.event.client_payload.cta_text || 'COMMENT "REPO"' }}
         run: |
           python scripts/render_reel_ci.py
           test -s output/free_github_gemini_reel.mp4
 
+      - name: Build and render HyperFrames composition
+        env:
+          DURATION_SECONDS: ${{ inputs.duration_seconds || github.event.client_payload.duration_seconds || '55' }}
+        run: |
+          mkdir -p hyperframes_reel
+          cp output/free_github_gemini_reel.mp4 hyperframes_reel/base.mp4
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          duration = max(1, int(float(os.environ.get("DURATION_SECONDS", "55"))))
+          html = f\'''<!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=1080, height=1920">
+            <style>
+              * {{ box-sizing: border-box; }}
+              html, body {{ margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }}
+              #composition {{ position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; }}
+              #source {{ position: absolute; inset: 0; width: 1080px; height: 1920px; object-fit: cover; }}
+            </style>
+          </head>
+          <body>
+            <div id="composition" data-composition-id="ai-reel" data-start="0" data-duration="{duration}" data-width="1080" data-height="1920">
+              <video id="source" src="./base.mp4" playsinline preload="auto" data-has-audio="true" data-start="0" data-duration="{duration}" data-track-index="1"></video>
+            </div>
+          </body>
+          </html>\'''
+          Path("hyperframes_reel/index.html").write_text(html, encoding="utf-8")
+          PY
+          cd hyperframes_reel
+          hyperframes lint .
+          hyperframes render --output ../output/hyperframes_render.mp4 --fps 30 --quality delivery
+          cd ..
+          test -s output/hyperframes_render.mp4
+          cp output/hyperframes_render.mp4 output/free_github_gemini_reel.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/free_github_gemini_reel.mp4
+
       - name: Generate Gemini female voiceover, Whisper subtitles and final MP4
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TTS_PROVIDER: ${{ inputs.tts_provider || 'auto' }}
+          TTS_PROVIDER: ${{ inputs.tts_provider || github.event.client_payload.tts_provider || 'auto' }}
           EDGE_TTS_VOICE: bn-BD-NabanitaNeural
           GEMINI_REQUEST_GAP_SECONDS: "21"
           GEMINI_TTS_MODEL: gemini-3.8-flash-tts
-          GEMINI_TTS_VOICE: ${{ inputs.gemini_voice || 'Achernar' }}
-          WHISPER_MODEL: ${{ inputs.whisper_model || 'base' }}
+          GEMINI_TTS_VOICE: ${{ inputs.gemini_voice || github.event.client_payload.gemini_voice || 'Achernar' }}
+          WHISPER_MODEL: ${{ inputs.whisper_model || github.event.client_payload.whisper_model || 'base' }}
           WHISPER_LANGUAGE: bn
         run: |
           python scripts/gemini_voice_subtitle.py
@@ -101,6 +186,7 @@ jobs:
           name: ai-reel-final
           path: |
             output/ai_reel_final.mp4
+            output/hyperframes_render.mp4
             output/voiceover.wav
             output/captions.srt
           if-no-files-found: error
