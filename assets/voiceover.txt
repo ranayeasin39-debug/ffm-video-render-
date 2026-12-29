@@ -1,0 +1,13 @@
+Paid video editor charai ekhon nijer AI Reel banate parben. Ei workflow ta cholbe apnar GitHub repository thekei.
+
+Prothome ChatGPT diye topic, script aar seven ta scene plan korun. Prottek scene-er message clear aar short rakhun.
+
+Tarpor HyperFrames diye motion graphics, animated text, aar scene transition ready korun. Design hobe vertical nine by sixteen format-e.
+
+Gemini TTS female voice-e natural Banglish voiceover generate korbe. Soft, warm, smiling delivery—robotic shonabe na.
+
+Whisper voiceover shune automatic subtitle aar timing ber korbe. Tai manually timestamp type korte hobe na.
+
+Shobsheshe FFmpeg voice, music, subtitle aar animation combine kore one zero eighty by nineteen twenty MP4 render korbe.
+
+Workflow ta try korte chaile comment korun REPO, aar GitHub repository follow korun.
