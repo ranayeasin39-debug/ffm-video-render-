@@ -1,59 +1,58 @@
-name: Render 9:16 Reel
+name: Render Reel
 
 on:
-  workflow_dispatch:
-    inputs:
-      tts_mode:
-        description: "TTS mode (auto, gemini, edge)"
-        required: false
-        default: "auto"
-      title:
-        description: "Top badge text"
-        required: false
-        default: "FREE AI REEL PIPELINE"
-      cta:
-        description: "CTA button text"
-        required: false
-        default: 'COMMENT "SETUP"'
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
-      - "scripts/latest_reel_script.txt"
+      - "scripts/latest_reel.json"
       - "scripts/full_pipeline.py"
-      - "hyperframes_template/index.html"
+  workflow_dispatch:
 
 jobs:
   render:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install FFmpeg, Bengali fonts & Python deps
+      - name: Install FFmpeg and Bengali Noto fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core libraqm-dev
-          python -m pip install --upgrade pip
-          pip install pillow numpy scipy faster-whisper edge-tts
+          sudo apt-get install -y ffmpeg fonts-noto-core fontconfig
+          fc-cache -fv
 
-      - name: Run full 9:16 Reel pipeline
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests numpy edge-tts faster-whisper google-genai
+
+      - name: Install HyperFrames
+        run: |
+          npm install -g hyperframes@0.10.80
+
+      - name: Run full pro-edit pipeline
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TTS_MODE: ${{ github.event.inputs.tts_mode || 'auto' }}
-          REEL_TITLE: ${{ github.event.inputs.title || 'FREE AI REEL PIPELINE' }}
-          REEL_CTA: ${{ github.event.inputs.cta || 'COMMENT "SETUP"' }}
-          OUT_MP4: output/final_reel.mp4
-        run: bash scripts/run_latest_reel.sh
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        run: python scripts/full_pipeline.py
 
-      - name: Upload rendered Reel MP4
+      - name: Upload rendered reel
         uses: actions/upload-artifact@v4
         with:
-          name: final-reel-mp4
-          path: output/final_reel.mp4
-          retention-days: 14
+          name: final-reel
+          path: |
+            *.mp4
+            output/*.mp4
+          if-no-files-found: error
