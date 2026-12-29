@@ -1,101 +1,31 @@
-name: Render AI Reel
+name: Render 9:16 Reel
 
 on:
   workflow_dispatch:
     inputs:
-      duration_seconds:
-        description: "Video duration in seconds"
-        required: true
-        default: "55"
-        type: string
-      badge_text:
-        description: "Top badge text"
-        required: true
-        default: "GITHUB + GEMINI AI REEL"
-        type: string
-      cta_text:
-        description: "Call to action"
-        required: true
-        default: 'SETUP'
-        type: string
-      gemini_voice:
-        description: "Gemini female voice name"
-        required: true
-        default: "Achernar"
-        type: string
-      tts_provider:
-        description: "TTS engine: Gemini primary with Edge fallback, or force one provider"
-        required: true
-        default: "auto"
-        type: choice
-        options:
-          - auto
-          - gemini
-          - edge
-      whisper_model:
-        description: "Whisper model (tiny, base, small)"
-        required: true
-        default: "base"
-        type: choice
-        options:
-          - tiny
-          - base
-          - small
-  repository_dispatch:
-    types: [render-ai-reel]
-  issue_comment:
-    types: [created]
-  workflow_call:
-    inputs:
-      duration_seconds:
-        description: "Video duration in seconds"
+      tts_mode:
+        description: "TTS mode (auto, gemini, edge)"
         required: false
-        type: string
-        default: "55"
-      badge_text:
+        default: "auto"
+      title:
         description: "Top badge text"
         required: false
-        type: string
-        default: "GITHUB + GEMINI AI REEL"
-      cta_text:
-        description: "Call to action"
+        default: "FREE AI REEL PIPELINE"
+      cta:
+        description: "CTA button text"
         required: false
-        type: string
-        default: 'SETUP'
-      gemini_voice:
-        description: "Gemini voice name"
-        required: false
-        type: string
-        default: "Achernar"
-      tts_provider:
-        description: "auto, gemini, or edge"
-        required: false
-        type: string
-        default: "auto"
-      whisper_model:
-        description: "tiny, base, or small"
-        required: false
-        type: string
-        default: "base"
-
-permissions:
-  contents: read
-
-concurrency:
-  group: render-ai-reel-${{ github.ref }}
-  cancel-in-progress: false
+        default: 'COMMENT "SETUP"'
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/latest_reel_script.txt"
+      - "scripts/full_pipeline.py"
+      - "hyperframes_template/index.html"
 
 jobs:
   render:
-    # Issue comments are accepted only from repository owners, members, or collaborators,
-    # and only when the complete comment is the exact command below. Pull requests are excluded.
-    if: >-
-      ${{ github.event_name != 'issue_comment' ||
-          (github.event.issue.pull_request == null &&
-           contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
-           github.event.comment.body == '/render-ai-reel') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -105,109 +35,25 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Set up Node.js for HyperFrames
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22.20.0"
-
-      - name: Install FFmpeg and Bengali fonts
+      - name: Install FFmpeg, Bengali fonts & Python deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core
-          ffmpeg -version
-          ffprobe -version
-
-      - name: Install Python dependencies
-        run: |
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core libraqm-dev
           python -m pip install --upgrade pip
-          python -m pip install numpy pillow scipy faster-whisper edge-tts
+          pip install pillow numpy scipy faster-whisper edge-tts
 
-      - name: Install and verify HyperFrames
-        run: |
-          npm install --global hyperframes@0.10.80
-          hyperframes --version
-          hyperframes browser ensure
-          hyperframes doctor
-
-      - name: Render animated scene source with Python and FFmpeg
-        env:
-          DURATION_SECONDS: ${{ inputs.duration_seconds || github.event.client_payload.duration_seconds || '55' }}
-          BADGE_TEXT: ${{ inputs.badge_text || github.event.client_payload.badge_text || 'GITHUB AI VIDEO WORKFLOW' }}
-          CTA_TEXT: ${{ inputs.cta_text || github.event.client_payload.cta_text || 'SETUP' }}
-        run: |
-          python scripts/render_reel_ci.py
-          test -s output/free_github_gemini_reel.mp4
-          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/free_github_gemini_reel.mp4
-
-      - name: Build and render HyperFrames composition
-        env:
-          DURATION_SECONDS: ${{ inputs.duration_seconds || github.event.client_payload.duration_seconds || '55' }}
-        run: |
-          mkdir -p hyperframes_reel
-          cp output/free_github_gemini_reel.mp4 hyperframes_reel/base.mp4
-          python - <<'PY'
-          import os
-          from pathlib import Path
-          duration = max(1, int(float(os.environ.get("DURATION_SECONDS", "55"))))
-          html = f"""<!doctype html>
-          <html lang="en">
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=1080, height=1920">
-            <style>
-              * {{ box-sizing: border-box; }}
-              html, body {{ margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }}
-              #composition {{ position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; }}
-              #source {{ position: absolute; inset: 0; width: 1080px; height: 1920px; object-fit: cover; }}
-            </style>
-          </head>
-          <body>
-            <div id="composition" data-composition-id="ai-reel" data-start="0" data-duration="{duration}" data-width="1080" data-height="1920">
-              <video id="source" src="./base.mp4" playsinline preload="auto" data-has-audio="true" data-start="0" data-duration="{duration}" data-track-index="1"></video>
-            </div>
-            <script src="./gsap.min.js"></script>
-            <script>
-              window.__timelines = window.__timelines || {{}};
-              window.__timelines["ai-reel"] = gsap.timeline({{ paused: true }});
-            </script>
-          </body>
-          </html>"""
-          Path("hyperframes_reel/index.html").write_text(html, encoding="utf-8")
-          PY
-          cd hyperframes_reel
-          npm init -y
-          npm install --no-audit --no-fund gsap
-          cp node_modules/gsap/dist/gsap.min.js ./gsap.min.js
-          hyperframes lint .
-          hyperframes render --output ../output/hyperframes_render.mp4 --fps 30 --quality delivery
-          cd ..
-          test -s output/hyperframes_render.mp4
-          echo "HyperFrames output is the authoritative video source for the final MP4."
-          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -show_entries format=duration,size -of default=noprint_wrappers=1 output/hyperframes_render.mp4
-
-      - name: Generate Gemini/Edge voiceover, Whisper subtitles, and FFmpeg final MP4
+      - name: Run full 9:16 Reel pipeline
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TTS_PROVIDER: ${{ inputs.tts_provider || github.event.client_payload.tts_provider || 'auto' }}
-          EDGE_TTS_VOICE: bn-BD-NabanitaNeural
-          GEMINI_REQUEST_GAP_SECONDS: "21"
-          GEMINI_TTS_MODEL: gemini-3.8-flash-tts
-          GEMINI_TTS_VOICE: ${{ inputs.gemini_voice || github.event.client_payload.gemini_voice || 'Achernar' }}
-          WHISPER_MODEL: ${{ inputs.whisper_model || github.event.client_payload.whisper_model || 'base' }}
-          WHISPER_LANGUAGE: bn
-        run: |
-          python scripts/gemini_voice_subtitle.py
-          test -s output/ai_reel_final.mp4
-          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/ai_reel_final.mp4
+          TTS_MODE: ${{ github.event.inputs.tts_mode || 'auto' }}
+          REEL_TITLE: ${{ github.event.inputs.title || 'FREE AI REEL PIPELINE' }}
+          REEL_CTA: ${{ github.event.inputs.cta || 'COMMENT "SETUP"' }}
+          OUT_MP4: output/final_reel.mp4
+        run: bash scripts/run_latest_reel.sh
 
-      - name: Upload final MP4 and source assets
+      - name: Upload rendered Reel MP4
         uses: actions/upload-artifact@v4
         with:
-          name: ai-reel-final
-          path: |
-            output/ai_reel_final.mp4
-            output/hyperframes_render.mp4
-            output/voiceover.wav
-            output/captions.srt
-          if-no-files-found: error
-          retention-days: 7
+          name: final-reel-mp4
+          path: output/final_reel.mp4
+          retention-days: 14
