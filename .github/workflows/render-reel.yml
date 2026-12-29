@@ -182,8 +182,8 @@ jobs:
           hyperframes render --output ../output/hyperframes_render.mp4 --fps 30 --quality delivery
           cd ..
           test -s output/hyperframes_render.mp4
-          cp output/hyperframes_render.mp4 output/free_github_gemini_reel.mp4
-          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/free_github_gemini_reel.mp4
+          echo "HyperFrames output is the authoritative video source for the final MP4."
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -show_entries format=duration,size -of default=noprint_wrappers=1 output/hyperframes_render.mp4
 
       - name: Generate Gemini/Edge voiceover, Whisper subtitles, and FFmpeg final MP4
         env:
