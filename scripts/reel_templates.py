@@ -1,10 +1,11 @@
 """
-Modular UI Motion Visual Templates & Styles for AI Reel Pipeline v2.
-Supports 4 distinct visual styles (9:16, 1080x1920, deterministic GSAP timeline):
-  1. kinetic_yellow_black  - High-energy alternating #060606 / #FFE11A editorial motion cards
-  2. cyber_neon            - Dark glassmorphic #070B14 canvas with cyan/magenta neon glow & grid
-  3. minimal_editorial     - Clean #F7F5F0 magazine light theme with ink typography & accent bars
-  4. bold_gradient         - Vibrant warm-to-violet gradient cards with floating geometric UI
+Modular UI Motion Visual Templates & Styles (v3) for AI Reel Pipeline.
+Upgrades:
+  - Transparent stock-footage overlay mode (renders cleanly over Pixabay/Coverr video)
+  - Rich multi-layer UI motion cards (floating mini-metric pills, animated timeline bar,
+    glowing ring icon, waveform equalizer, checklist strip, and CTA comment box)
+  - 4 distinct visual styles (9:16, 1080x1920, deterministic GSAP timeline):
+      kinetic_yellow_black | cyber_neon | minimal_editorial | bold_gradient
 """
 
 from __future__ import annotations
@@ -22,10 +23,10 @@ TEMPLATES: Dict[str, Dict[str, str]] = {
         "alt_fg": "#060606",
         "accent": "#F93B00",
         "accent2": "#FFE11A",
-        "card_dark": "rgba(255,255,255,0.07)",
-        "card_alt": "rgba(6,6,6,0.08)",
-        "border_dark": "rgba(255,225,26,0.35)",
-        "border_alt": "rgba(6,6,6,0.20)",
+        "card_dark": "rgba(10,10,10,0.72)",
+        "card_alt": "rgba(255,225,26,0.88)",
+        "border_dark": "rgba(255,225,26,0.55)",
+        "border_alt": "rgba(6,6,6,0.32)",
     },
     "cyber_neon": {
         "name": "Cyber Neon",
@@ -35,10 +36,10 @@ TEMPLATES: Dict[str, Dict[str, str]] = {
         "alt_fg": "#E6FFF9",
         "accent": "#00F5D4",
         "accent2": "#7B61FF",
-        "card_dark": "rgba(0,245,212,0.08)",
-        "card_alt": "rgba(123,97,255,0.12)",
-        "border_dark": "rgba(0,245,212,0.35)",
-        "border_alt": "rgba(123,97,255,0.45)",
+        "card_dark": "rgba(6,14,28,0.74)",
+        "card_alt": "rgba(18,22,48,0.76)",
+        "border_dark": "rgba(0,245,212,0.55)",
+        "border_alt": "rgba(123,97,255,0.60)",
     },
     "minimal_editorial": {
         "name": "Minimal Editorial",
@@ -48,10 +49,10 @@ TEMPLATES: Dict[str, Dict[str, str]] = {
         "alt_fg": "#F7F5F0",
         "accent": "#D9480F",
         "accent2": "#2B59C3",
-        "card_dark": "rgba(20,20,20,0.05)",
-        "card_alt": "rgba(255,255,255,0.09)",
-        "border_dark": "rgba(20,20,20,0.14)",
-        "border_alt": "rgba(247,245,240,0.22)",
+        "card_dark": "rgba(247,245,240,0.86)",
+        "card_alt": "rgba(20,20,20,0.80)",
+        "border_dark": "rgba(20,20,20,0.22)",
+        "border_alt": "rgba(247,245,240,0.30)",
     },
     "bold_gradient": {
         "name": "Bold Gradient",
@@ -61,10 +62,10 @@ TEMPLATES: Dict[str, Dict[str, str]] = {
         "alt_fg": "#FFF8E7",
         "accent": "#FF5E7E",
         "accent2": "#FFB703",
-        "card_dark": "rgba(255,255,255,0.10)",
-        "card_alt": "rgba(255,183,3,0.12)",
-        "border_dark": "rgba(255,94,126,0.42)",
-        "border_alt": "rgba(255,183,3,0.45)",
+        "card_dark": "rgba(20,10,46,0.72)",
+        "card_alt": "rgba(43,15,76,0.74)",
+        "border_dark": "rgba(255,94,126,0.58)",
+        "border_alt": "rgba(255,183,3,0.60)",
     },
 }
 
@@ -115,11 +116,12 @@ def build_hyperframes_html(
     brand: str = "AI REEL STUDIO",
     cta_keyword: str = "AI",
     show_captions: bool = True,
+    transparent_bg: bool = False,
     width: int = 1080,
     height: int = 1920,
     gsap_src: str = "gsap.min.js",
 ) -> str:
-    """Return a deterministic HyperFrames/GSAP HTML composition."""
+    """Return a deterministic HyperFrames/GSAP HTML composition with layered UI motion visuals."""
     t = TEMPLATES.get(template_style, TEMPLATES["kinetic_yellow_black"])
     total_duration = max(float(total_duration), 3.0)
     num_beats = max(len(beats), 1)
@@ -130,11 +132,11 @@ def build_hyperframes_html(
         end = float(beat.get("end", (idx + 1) * (total_duration / num_beats)))
         dur = max(end - start, 0.5)
         is_alt = idx % 2 == 1
-        bg = t["alt_bg"] if is_alt else t["dark_bg"]
-        fg = t["alt_fg"] if is_alt else t["dark_fg"]
-        card_bg = t["card_alt"] if is_alt else t["card_dark"]
-        border = t["border_alt"] if is_alt else t["border_dark"]
-        badge_bg = t["accent"] if not is_alt else (t["dark_bg"] if template_style == "kinetic_yellow_black" else t["accent2"])
+        bg = "transparent" if transparent_bg else (t["alt_bg"] if is_alt else t["dark_bg"])
+        fg = "#FFFFFF" if transparent_bg else (t["alt_fg"] if is_alt else t["dark_fg"])
+        card_bg = "rgba(8,10,16,0.72)" if transparent_bg else (t["card_alt"] if is_alt else t["card_dark"])
+        border = t["border_dark"] if (transparent_bg or not is_alt) else t["border_alt"]
+        badge_bg = t["accent"] if (transparent_bg or not is_alt) else (t["dark_bg"] if template_style == "kinetic_yellow_black" else t["accent2"])
         badge_fg = "#FFFFFF" if badge_bg != "#FFE11A" else "#060606"
 
         is_cta = idx == num_beats - 1
@@ -142,6 +144,8 @@ def build_hyperframes_html(
         badge = _escape(beat.get("badge", f"STEP {idx + 1:02d}"))
         keyword = _escape(beat.get("keyword", beat.get("title", "")))
         sub = _escape(beat.get("sub", ""))
+        pct = int(round(((idx + 1) / num_beats) * 100))
+
         extra_cta = ""
         if is_cta:
             extra_cta = f"""
@@ -150,18 +154,20 @@ def build_hyperframes_html(
               <span class="cta-pill" style="background:{t['accent']}; color:#fff;">"{_escape(cta_keyword)}"</span>
             </div>"""
 
+        mini_status = "LIVE AI WORKFLOW" if idx == 0 else ("FINAL STEP" if is_cta else f"STEP {idx + 1:02d} ACTIVE")
         bg_decor = ""
-        if template_style == "cyber_neon":
-            bg_decor = '<div class="cyber-grid"></div><div class="neon-orb orb-a"></div><div class="neon-orb orb-b"></div>'
-        elif template_style == "bold_gradient":
-            bg_decor = f'<div class="grad-blob" style="background:radial-gradient(circle, {t["accent"]}55 0%, transparent 70%);"></div><div class="grad-blob-2" style="background:radial-gradient(circle, {t["accent2"]}44 0%, transparent 70%);"></div>'
-        elif template_style == "minimal_editorial":
-            bg_decor = f'<div class="editorial-line" style="background:{t["accent"]};"></div>'
-        else:
-            bg_decor = f'<div class="kinetic-stripe" style="background:{t["accent"]}; opacity:0.10;"></div>'
+        if not transparent_bg:
+            if template_style == "cyber_neon":
+                bg_decor = '<div class="cyber-grid"></div><div class="neon-orb orb-a"></div><div class="neon-orb orb-b"></div>'
+            elif template_style == "bold_gradient":
+                bg_decor = f'<div class="grad-blob" style="background:radial-gradient(circle, {t["accent"]}66 0%, transparent 70%);"></div><div class="grad-blob-2" style="background:radial-gradient(circle, {t["accent2"]}55 0%, transparent 70%);"></div>'
+            elif template_style == "minimal_editorial":
+                bg_decor = f'<div class="editorial-line" style="background:{t["accent"]};"></div>'
+            else:
+                bg_decor = f'<div class="kinetic-stripe" style="background:{t["accent"]}; opacity:0.14;"></div>'
 
         kw_len = len(str(beat.get("keyword", "")))
-        kw_size = 92 if kw_len <= 14 else (74 if kw_len <= 24 else 60)
+        kw_size = 86 if kw_len <= 14 else (70 if kw_len <= 24 else 56)
 
         scenes_html.append(
             f"""
@@ -170,18 +176,45 @@ def build_hyperframes_html(
               {bg_decor}
               <div class="safe-frame">
                 <div class="top-row anim-el">
-                  <span class="brand-chip" style="border-color:{border}; color:{fg};">{_escape(brand)}</span>
-                  <span class="scene-counter" style="color:{fg}; opacity:0.75;">{idx + 1:02d} / {num_beats:02d}</span>
+                  <span class="brand-chip" style="border-color:{border}; color:{fg}; background:rgba(0,0,0,0.35);">
+                    <span class="live-dot" style="background:{t['accent']};"></span>{_escape(brand)}
+                  </span>
+                  <span class="scene-counter" style="color:{fg}; background:rgba(0,0,0,0.35); border-color:{border};">{idx + 1:02d} / {num_beats:02d}</span>
+                </div>
+
+                <div class="floating-pills">
+                  <div class="mini-pill anim-el" style="border-color:{border}; background:{card_bg}; color:{fg};">
+                    <span class="pill-tag" style="background:{t['accent2']}; color:#060606;">AI</span>
+                    <span>{mini_status}</span>
+                  </div>
+                  <div class="mini-pill anim-el" style="border-color:{border}; background:{card_bg}; color:{fg};">
+                    <span>PROGRESS</span>
+                    <strong style="color:{t['accent2']};">{pct}%</strong>
+                  </div>
                 </div>
 
                 <div class="hero-card anim-el" style="background:{card_bg}; border-color:{border};">
-                  <div class="icon-circle anim-el" style="background:{badge_bg}; color:{badge_fg};">
-                    {icon_svg}
+                  <div class="icon-wrap anim-el">
+                    <div class="icon-ring" style="border-color:{t['accent2']};"></div>
+                    <div class="icon-circle" style="background:{badge_bg}; color:{badge_fg};">
+                      {icon_svg}
+                    </div>
                   </div>
                   <div class="badge anim-el" style="background:{badge_bg}; color:{badge_fg};">{badge}</div>
                   <h1 class="keyword anim-el" style="font-size:{kw_size}px; color:{fg};">{keyword}</h1>
-                  <p class="sub anim-el" style="color:{fg}; opacity:0.88;">{sub}</p>
+                  <p class="sub anim-el" style="color:{fg}; opacity:0.92;">{sub}</p>
+
+                  <div class="editor-strip anim-el" style="border-color:{border}; background:rgba(0,0,0,0.28);">
+                    <div class="strip-bar" style="background:{t['accent']}; width:{max(22, pct)}%;"></div>
+                    <div class="strip-meta">
+                      <span>VOICE SYNC</span>
+                      <span>HD 9:16</span>
+                    </div>
+                  </div>
+
                   <div class="wave-bars anim-el">
+                    <span style="background:{t['accent']};"></span>
+                    <span style="background:{t['accent2']};"></span>
                     <span style="background:{t['accent']};"></span>
                     <span style="background:{t['accent2']};"></span>
                     <span style="background:{t['accent']};"></span>
@@ -222,18 +255,23 @@ def build_hyperframes_html(
         ]
     )
 
-    caps_json = json.dumps(
-        [
-            {
-                "id": f"cap-{i}",
-                "start": round(float(c.get("start", 0.0)), 3),
-                "end": round(float(c.get("end", float(c.get("start", 0.0)) + 1.2)), 3),
-            }
-            for i, c in enumerate(captions)
-            if str(c.get("text", "")).strip()
-        ]
-    ) if show_captions else "[]"
+    caps_json = (
+        json.dumps(
+            [
+                {
+                    "id": f"cap-{i}",
+                    "start": round(float(c.get("start", 0.0)), 3),
+                    "end": round(float(c.get("end", float(c.get("start", 0.0)) + 1.2)), 3),
+                }
+                for i, c in enumerate(captions)
+                if str(c.get("text", "")).strip()
+            ]
+        )
+        if show_captions
+        else "[]"
+    )
 
+    body_bg = "transparent" if transparent_bg else t["dark_bg"]
     return f"""<!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -246,7 +284,7 @@ def build_hyperframes_html(
     width: {width}px;
     height: {height}px;
     overflow: hidden;
-    background: {t['dark_bg']};
+    background: {body_bg};
     font-family: "Noto Sans Bengali", "Lohit Bengali", "Hind Siliguri", "Inter", system-ui, sans-serif;
   }}
   #root {{
@@ -254,6 +292,7 @@ def build_hyperframes_html(
     width: {width}px;
     height: {height}px;
     overflow: hidden;
+    background: {body_bg};
   }}
   .scene {{
     position: absolute;
@@ -270,12 +309,12 @@ def build_hyperframes_html(
   .safe-frame {{
     position: relative;
     z-index: 3;
-    width: 86%;
+    width: 88%;
     height: 82%;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    gap: 56px;
+    gap: 34px;
   }}
   .top-row {{
     display: flex;
@@ -286,96 +325,157 @@ def build_hyperframes_html(
     border: 2px solid;
     border-radius: 999px;
     padding: 12px 26px;
-    font-size: 28px;
-    font-weight: 700;
+    font-size: 26px;
+    font-weight: 800;
     letter-spacing: 0.08em;
-    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }}
+  .live-dot {{
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    display: inline-block;
   }}
   .scene-counter {{
-    font-size: 30px;
-    font-weight: 700;
+    font-size: 26px;
+    font-weight: 800;
     letter-spacing: 0.12em;
+    border: 2px solid;
+    border-radius: 999px;
+    padding: 10px 22px;
+  }}
+  .floating-pills {{
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 24px;
+  }}
+  .mini-pill {{
+    border: 2px solid;
+    border-radius: 22px;
+    padding: 14px 24px;
+    font-size: 24px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    backdrop-filter: blur(12px);
+  }}
+  .pill-tag {{
+    padding: 4px 12px;
+    border-radius: 10px;
+    font-size: 20px;
+    font-weight: 900;
   }}
   .hero-card {{
-    border: 2px solid;
-    border-radius: 44px;
-    padding: 72px 58px;
+    border: 3px solid;
+    border-radius: 48px;
+    padding: 64px 52px;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    gap: 34px;
+    gap: 30px;
     backdrop-filter: blur(18px);
-    margin-top: 90px;
+    box-shadow: 0 28px 80px rgba(0,0,0,0.35);
+    margin-top: 38px;
   }}
-  .icon-circle {{
-    width: 128px;
-    height: 128px;
-    border-radius: 36px;
+  .icon-wrap {{
+    position: relative;
+    width: 152px;
+    height: 152px;
     display: flex;
     align-items: center;
     justify-content: center;
   }}
-  .icon-circle svg {{ width: 64px; height: 64px; }}
+  .icon-ring {{
+    position: absolute;
+    inset: 0;
+    border: 4px dashed;
+    border-radius: 46px;
+    opacity: 0.78;
+  }}
+  .icon-circle {{
+    width: 122px;
+    height: 122px;
+    border-radius: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }}
+  .icon-circle svg {{ width: 62px; height: 62px; }}
   .badge {{
     padding: 12px 32px;
     border-radius: 999px;
-    font-size: 32px;
+    font-size: 30px;
     font-weight: 800;
     letter-spacing: 0.06em;
   }}
   .keyword {{
     font-weight: 900;
-    line-height: 1.18;
+    line-height: 1.22;
     word-break: break-word;
   }}
   .sub {{
-    font-size: 40px;
-    font-weight: 500;
-    line-height: 1.45;
-    max-width: 92%;
+    font-size: 38px;
+    font-weight: 600;
+    line-height: 1.48;
+    max-width: 94%;
+  }}
+  .editor-strip {{
+    width: 100%;
+    border: 2px solid;
+    border-radius: 18px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }}
+  .strip-bar {{
+    height: 12px;
+    border-radius: 999px;
+  }}
+  .strip-meta {{
+    display: flex;
+    justify-content: space-between;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    opacity: 0.85;
   }}
   .wave-bars {{
     display: flex;
     align-items: center;
     gap: 12px;
     height: 46px;
-    margin-top: 10px;
   }}
   .wave-bars span {{
     display: block;
     width: 10px;
-    height: 22px;
+    height: 24px;
     border-radius: 999px;
   }}
   .cta-box {{
-    margin-top: 18px;
+    margin-top: 8px;
     border: 3px solid;
     border-radius: 28px;
-    padding: 20px 36px;
+    padding: 18px 34px;
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 18px;
   }}
-  .cta-label {{
-    font-size: 30px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-  }}
-  .cta-pill {{
-    font-size: 36px;
-    font-weight: 900;
-    padding: 10px 28px;
-    border-radius: 16px;
-  }}
+  .cta-label {{ font-size: 28px; font-weight: 800; letter-spacing: 0.08em; }}
+  .cta-pill {{ font-size: 34px; font-weight: 900; padding: 10px 26px; border-radius: 16px; }}
   .progress-track {{
     position: absolute;
     left: 60px;
     right: 60px;
-    bottom: 72px;
-    height: 10px;
+    bottom: 66px;
+    height: 12px;
     border-radius: 999px;
-    background: rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.24);
     z-index: 10;
     overflow: hidden;
   }}
@@ -388,9 +488,9 @@ def build_hyperframes_html(
   }}
   .captions-layer {{
     position: absolute;
-    left: 70px;
-    right: 70px;
-    bottom: 130px;
+    left: 60px;
+    right: 60px;
+    bottom: 118px;
     z-index: 9;
     display: flex;
     justify-content: center;
@@ -400,45 +500,46 @@ def build_hyperframes_html(
     position: absolute;
     bottom: 0;
     opacity: 0;
-    max-width: 940px;
+    max-width: 960px;
   }}
   .caption-inner {{
     display: inline-block;
-    background: rgba(6,6,6,0.82);
+    background: rgba(6,6,6,0.88);
     color: #FFFFFF;
-    border: 2px solid {t['accent']};
-    border-radius: 22px;
-    padding: 16px 32px;
+    border: 3px solid {t['accent']};
+    border-radius: 24px;
+    padding: 16px 34px;
     font-size: 38px;
-    font-weight: 700;
-    line-height: 1.38;
+    font-weight: 800;
+    line-height: 1.42;
     text-align: center;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
   }}
   .cyber-grid {{
     position: absolute;
     inset: 0;
-    background-image: linear-gradient(rgba(0,245,212,0.09) 1px, transparent 1px),
-                      linear-gradient(90deg, rgba(0,245,212,0.09) 1px, transparent 1px);
+    background-image: linear-gradient(rgba(0,245,212,0.10) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(0,245,212,0.10) 1px, transparent 1px);
     background-size: 72px 72px;
     z-index: 1;
   }}
   .neon-orb {{
     position: absolute;
-    width: 560px;
-    height: 560px;
+    width: 580px;
+    height: 580px;
     border-radius: 50%;
     filter: blur(110px);
     z-index: 1;
   }}
-  .orb-a {{ top: -120px; left: -100px; background: rgba(0,245,212,0.28); }}
-  .orb-b {{ bottom: -140px; right: -120px; background: rgba(123,97,255,0.34); }}
-  .grad-blob {{ position: absolute; width: 900px; height: 900px; top: -180px; right: -220px; z-index: 1; }}
-  .grad-blob-2 {{ position: absolute; width: 820px; height: 820px; bottom: -180px; left: -200px; z-index: 1; }}
+  .orb-a {{ top: -120px; left: -100px; background: rgba(0,245,212,0.32); }}
+  .orb-b {{ bottom: -140px; right: -120px; background: rgba(123,97,255,0.38); }}
+  .grad-blob {{ position: absolute; width: 920px; height: 920px; top: -180px; right: -220px; z-index: 1; }}
+  .grad-blob-2 {{ position: absolute; width: 840px; height: 840px; bottom: -180px; left: -200px; z-index: 1; }}
   .editorial-line {{ position: absolute; left: 0; top: 0; width: 22px; height: 100%; z-index: 2; }}
   .kinetic-stripe {{
     position: absolute;
     width: 140%;
-    height: 220px;
+    height: 240px;
     top: 40%;
     left: -20%;
     transform: rotate(-12deg);
@@ -447,7 +548,7 @@ def build_hyperframes_html(
 </style>
 </head>
 <body>
-  <div id="root" data-composition-id="reel-v2" data-width="{width}" data-height="{height}" data-duration="{total_duration:.3f}">
+  <div id="root" data-composition-id="reel-v3" data-width="{width}" data-height="{height}" data-duration="{total_duration:.3f}">
     {''.join(scenes_html)}
     {captions_html}
     <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
@@ -470,28 +571,33 @@ def build_hyperframes_html(
         const dur = Math.max(b.end - b.start, 0.4);
         const kids = el.querySelectorAll(".anim-el");
         const bars = el.querySelectorAll(".wave-bars span");
+        const ring = el.querySelector(".icon-ring");
 
         tl.set(el, {{ opacity: 1, zIndex: 4 }}, b.start);
         tl.fromTo(
           kids,
-          {{ y: 42, opacity: 0, scale: 0.96 }},
-          {{ y: 0, opacity: 1, scale: 1, duration: Math.min(0.45, dur * 0.35), stagger: 0.06, ease: "power3.out" }},
+          {{ y: 46, opacity: 0, scale: 0.94 }},
+          {{ y: 0, opacity: 1, scale: 1, duration: Math.min(0.45, dur * 0.35), stagger: 0.055, ease: "back.out(1.2)" }},
           b.start
         );
 
+        if (ring) {{
+          tl.fromTo(ring, {{ rotation: 0 }}, {{ rotation: 90, duration: dur, ease: "none" }}, b.start);
+        }}
+
         if (bars.length) {{
-          const cycles = Math.max(1, Math.floor(dur / 0.35));
+          const cycles = Math.max(1, Math.floor(dur / 0.3));
           bars.forEach((bar, i) => {{
             tl.fromTo(
               bar,
-              {{ scaleY: 0.45 }},
-              {{ scaleY: 1.55, duration: 0.32, yoyo: true, repeat: Math.max(0, cycles - 1), ease: "sine.inOut" }},
-              b.start + i * 0.05
+              {{ scaleY: 0.4 }},
+              {{ scaleY: 1.65, duration: 0.28, yoyo: true, repeat: Math.max(0, cycles - 1), ease: "sine.inOut" }},
+              b.start + i * 0.04
             );
           }});
         }}
 
-        tl.to(el, {{ opacity: 0, duration: 0.18, ease: "power1.in" }}, Math.max(b.start, b.end - 0.18));
+        tl.to(el, {{ opacity: 0, duration: 0.2, ease: "power1.in" }}, Math.max(b.start, b.end - 0.2));
         tl.set(el, {{ zIndex: 1 }}, b.end);
       }});
 
@@ -499,11 +605,11 @@ def build_hyperframes_html(
         const el = document.getElementById(c.id);
         if (!el) return;
         tl.set(el, {{ opacity: 1 }}, c.start);
-        tl.fromTo(el, {{ y: 18, scale: 0.95 }}, {{ y: 0, scale: 1, duration: 0.14, ease: "power2.out" }}, c.start);
+        tl.fromTo(el, {{ y: 18, scale: 0.94 }}, {{ y: 0, scale: 1, duration: 0.14, ease: "power2.out" }}, c.start);
         tl.set(el, {{ opacity: 0 }}, c.end);
       }});
 
-      window.__timelines["reel-v2"] = tl;
+      window.__timelines["reel-v3"] = tl;
       window.__seekTo = function (sec) {{
         tl.seek(Math.max(0, Math.min(total, sec)), false);
       }};
