@@ -60,14 +60,15 @@ permissions:
 
 jobs:
   render-v2:
-    if: >
+        if: >
       github.event_name == 'workflow_dispatch' ||
       (
         github.event_name == 'issue_comment' &&
         github.event.issue.pull_request == null &&
-      github.event.comment.body == '/render-v2' &&
-        containsb.event.comment.body) == '/render-v2' &&(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+        github.event.comment.body == '/render-v2' &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
       )
+
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
