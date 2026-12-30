@@ -1,0 +1,137 @@
+name: Render AI Reel v2 (HyperFrames + UI Motion + FFmpeg + Whisper)
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Video topic (leave blank to use scripts/latest_reel.json)"
+        required: false
+        default: ""
+      template_style:
+        description: "Visual template style"
+        required: true
+        type: choice
+        default: kinetic_yellow_black
+        options:
+          - kinetic_yellow_black
+          - cyber_neon
+          - minimal_editorial
+          - bold_gradient
+      language:
+        description: "Language code (bn or en)"
+        required: true
+        type: choice
+        default: bn
+        options:
+          - bn
+          - en
+      duration:
+        description: "Target duration in seconds"
+        required: false
+        default: "60"
+      tts_provider:
+        description: "TTS provider"
+        required: true
+        type: choice
+        default: auto
+        options:
+          - auto
+          - edge
+          - gemini
+      whisper_model:
+        description: "faster-whisper model size"
+        required: true
+        type: choice
+        default: base
+        options:
+          - tiny
+          - base
+          - small
+      show_captions:
+        description: "Show timed Whisper captions"
+        required: true
+        type: boolean
+        default: true
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  render-v2:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request == null &&
+        trim(github.event.comment.body) == '/render-v2' &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install FFmpeg and Bengali fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-lohit-beng-bengali
+          fc-cache -fv
+
+      - name: Install Python dependencies (Whisper, TTS, Playwright)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-v2.txt
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Install HyperFrames and GSAP
+        run: |
+          npm install --no-audit --no-fund gsap
+          npm install -g hyperframes || echo "HyperFrames global install skipped; Playwright fallback enabled."
+
+      - name: Run AI Reel Pipeline v2
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          REEL_TOPIC: ${{ github.event.inputs.topic || '' }}
+          REEL_TEMPLATE: ${{ github.event.inputs.template_style || 'kinetic_yellow_black' }}
+          REEL_LANGUAGE: ${{ github.event.inputs.language || 'bn' }}
+          REEL_DURATION: ${{ github.event.inputs.duration || '60' }}
+          TTS_PROVIDER: ${{ github.event.inputs.tts_provider || 'auto' }}
+          WHISPER_MODEL: ${{ github.event.inputs.whisper_model || 'base' }}
+          SHOW_CAPTIONS: ${{ github.event.inputs.show_captions || 'true' }}
+        run: |
+          python scripts/ai_reel_pipeline.py \
+            --topic "$REEL_TOPIC" \
+            --template "$REEL_TEMPLATE" \
+            --language "$REEL_LANGUAGE" \
+            --duration "$REEL_DURATION" \
+            --tts-provider "$TTS_PROVIDER" \
+            --whisper-model "$WHISPER_MODEL" \
+            --show-captions "$SHOW_CAPTIONS" \
+            --output output/final_reel.mp4
+
+      - name: Verify final MP4 with ffprobe
+        run: |
+          ls -lh output/final_reel.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,codec_type,width,height,r_frame_rate -of default=noprint_wrappers=1 output/final_reel.mp4
+
+      - name: Upload rendered video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-reel-v2-final
+          path: output/final_reel.mp4
+          retention-days: 14
