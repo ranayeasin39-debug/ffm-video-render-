@@ -60,7 +60,7 @@ permissions:
 
 jobs:
   render-v2:
-        if: >
+    if: >
       github.event_name == 'workflow_dispatch' ||
       (
         github.event_name == 'issue_comment' &&
