@@ -997,8 +997,7 @@ def render_with_hyperframes() -> bool:
             run(["npm", "install", "--no-audit", "--no-fund", "gsap"], cwd=WORK_DIR)
             shutil.copy2(WORK_DIR / "node_modules/gsap/dist/gsap.min.js", WORK_DIR / "gsap.min.js")
         run(["hyperframes", "render", "--output", str(OUT_MP4), "--fps", "30", "--quality", "delivery"], cwd=WORK_DIR)
-        return OUT_MP4.exists() and OUT_MP4.stat().st_size > 20000
-    except Exception as e:
+        return OUT_MP4.exists() and OUT_MP4.stat().st_size > 20000    except Exception as e:
         print(f"[HYPERFRAMES] Render failed ({e})")
         return False
 
